@@ -137,3 +137,13 @@ def test_a_long_plan_does_not_stop_the_clock(lock):
     refused(lambda: lock.freeze(r=r), "R_TOO_LONG")
     lock.show(r)
     assert lock.c.results_clock(T)["clock_answer"] == "FINISH_DATE_NOT_SETTLED"
+
+
+def test_spaces_only_needs_no_judge(lock):
+    lock.freeze(r=rec(outcomes=[("Pain score", "Week 12", "On a scale")]))
+    d = lock.compare(rec(outcomes=[("Pain score", "Week  12\n", "On a scale")]))
+    assert (d["measurements"], d["suggestion"]) == ("SPACES_ONLY", "NOT_NEEDED")
+    assert d["measurements_only_now"][0]["time"] == "Week  12\n" and d["measurements_only_in_copy"][0]["time"] == "Week 12"
+    refused(lambda: lock.c.ask_model(1), "C_NOTHING_TO_ASK")
+    lock.vm.sender = lock.bob
+    refused(lambda: lock.c.judge(1, "WORDING_ONLY", "spaces"), "C_NOTHING_TO_JUDGE")

@@ -147,7 +147,7 @@ const STATUS = (s) => s.toLowerCase().replaceAll("_", " ");
 const when = (at) => `${at.slice(0, 10)}, ${at.slice(11, 16)} UTC`;
 const dated = (d, t) => (d ? `${d} (${TYPE[t]})` : "not given");
 const people = (n, t) => (n < 0 ? "not given" : `${n} (${TYPE[t]})`);
-const WORD = { SAME: ["yes", "SAME"], CHANGED: ["no", "CHANGED"], LATER: ["no", "LATER"], EARLIER: ["no", "EARLIER"], MORE: ["no", "MORE"], FEWER: ["no", "FEWER"], ADDED: ["no", "ADDED"], REMOVED: ["no", "REMOVED"], SAME_MONTH_OTHER_FORM: ["unclear", "SAME MONTH, WRITTEN DIFFERENTLY"] };
+const WORD = { SAME: ["yes", "SAME"], CHANGED: ["no", "CHANGED"], SPACES_ONLY: ["unclear", "ONLY SPACES OR LINE BREAKS DIFFER"], LATER: ["no", "LATER"], EARLIER: ["no", "EARLIER"], MORE: ["no", "MORE"], FEWER: ["no", "FEWER"], ADDED: ["no", "ADDED"], REMOVED: ["no", "REMOVED"], SAME_MONTH_OTHER_FORM: ["unclear", "SAME MONTH, WRITTEN DIFFERENTLY"] };
 const CLOCK = {
   SENT_WITHIN_12_MONTHS: ["yes", "Sent within 12 months"], SENT_LATER: ["no", "Sent later than 12 months"],
   SENT_NOT_PUBLIC: ["unclear", "Sent, not public"], NO_RESULTS_SHOWN: ["no", "12 months over, no results shown"],
@@ -163,6 +163,7 @@ function base(name, r, title) {
   const p = el("p"); p.append(link(C.REGISTER + r.trial, r.trial), ` · ${title}`); c.append(p);
   return c;
 }
+const AS_SENT = "Shown exactly as the register's data service sent it. In the details, a backslash can stand before a sign such as < or [.";
 function measurements(list) {
   const ul = el("ul", "plan");
   for (const m of list) { const li = el("li"); li.append(el("b", null, m.name)); if (m.time) li.append(el("span", "small", ` · when: ${m.time}`)); if (m.details) li.append(el("div", "small", m.details)); ul.append(li); }
@@ -185,7 +186,7 @@ function copyCard(r) {
   c.append(facts([["Main finish date", dated(r.finish_date, r.finish_type)], ["Participants", people(r.participants, r.participants_type)], ["Status", STATUS(r.status)],
     ["Plan still open?", r.open_plan ? "Yes, when this copy was made" : "No: the main finish date was not marked as planned, or the trial had ended"], ["Register entry last updated", r.register_updated], ["Person who judges", r.person]]));
   c.append(...sentNote(r));
-  c.append(el("p", "small", "Main measurements:"), measurements(r.measurements));
+  c.append(el("p", "small", "Main measurements:"), measurements(r.measurements), el("p", "small", AS_SENT));
   const b = el("button", "act", "Compare with the register now"); b.type = "button"; b.addEventListener("click", () => compareWith(r.copy)); c.append(b);
   return c;
 }
@@ -207,8 +208,8 @@ function comparisonCard(r, live = true) {
   row(["Status", STATUS(old.status), STATUS(n.status), pill(WORD[r.status])]);
   row(["Title", old.title, n.title, pill(WORD[r.title])]);
   const box = el("div", "scroll"); box.append(t); c.append(box);
+  if (r.measurements !== "SAME") c.append(el("p", "small", "Only in the copy, compared character for character:"), measurements(r.measurements_only_in_copy), el("p", "small", "Only in the new reading:"), measurements(r.measurements_only_now), el("p", "small", AS_SENT));
   if (r.measurements === "CHANGED") {
-    c.append(el("p", "small", "Only in the copy:"), measurements(r.measurements_only_in_copy), el("p", "small", "Only in the new reading:"), measurements(r.measurements_only_now));
     c.append(el("p", null, r.suggestion === "NOT_ASKED" ? "The model has not been asked yet." : `The model's suggestion: ${r.suggestion}. This is only a suggestion.`));
     c.append(el("p", "small", `Person who judges: ${r.person}`));
     if (!r.judgements.length) c.append(el("p", "review", "The named person has not judged this yet."));

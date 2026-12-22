@@ -6,7 +6,7 @@ one day, and later records what is different.
 
 Brilliant Nodes, December 2026. GenLayer Studio, test GEN only. Research, not medical or legal advice. No patient data.
 
-Contract: `0x1049C174047AF321d04F5a46F12bf41b70B51b8c` · Rehearsal contract: `0xa65C570F9391e26fb4BC19fC6E8141361C4bD764`
+Contract: `0x44aa48A9aa89bc3141F9C4FB708d113931558576` · Rehearsal contract: `0x22040De6dAA06ebA87bF6195A33010787534C625`
 
 ## Why a copy is needed
 
@@ -27,8 +27,8 @@ person, all on one public record.
 | `freeze(trial, person)` | A copy: main measurements, main finish date, number of participants, status. `person` is another account, which will judge changed main measurements | Code |
 | `compare(copy_number)` | A new reading, and how it differs from the copy, item by item | Code |
 | `results_clock(trial)` | Whether results were first sent within 12 months of the actual main finish date | Code |
-| `ask_model(comparison_number)` | One suggestion when the main measurements changed: SAME, DIFFERENT or UNCLEAR. One for each pair of old and new wording, whatever the order of the list; if the model gives none of the three, nothing is stored | Model |
-| `judge(comparison_number, judgement, note)` | WORDING_ONLY, REAL_CHANGE or CANNOT_TELL, with a reason, when the main measurements changed | Only the named person |
+| `ask_model(comparison_number)` | One suggestion when the main measurements are CHANGED: SAME, DIFFERENT or UNCLEAR. One for each pair of old and new wording (order and runs of spaces do not make a new pair); if the model gives none of the three, nothing is stored | Model |
+| `judge(comparison_number, judgement, note)` | WORDING_ONLY, REAL_CHANGE or CANNOT_TELL, with a reason, when the main measurements are CHANGED. The reason has 1 to 300 characters, with at least one letter A to Z or digit | Only the named person |
 
 Stored copies, comparisons and clock records are never edited or deleted. The model's suggestion and the person's
 judgement are stored apart and change none of them. The person can judge again; every judgement stays visible and the
@@ -39,12 +39,16 @@ Reads: `get_copy`, `get_comparison`, `get_clock`, `records_of(trial, kind, start
 
 ## How a comparison is decided
 
-- **Main measurements:** SAME or CHANGED. Each one is its name, time and details. Runs of spaces, line breaks and the
-  order of the list do not count. Any other difference does, even one letter.
+- **Main measurements:** each one is its name, time and details. The order of the list does not count.
+  - SAME: identical, character for character.
+  - SPACES_ONLY: identical once every run of spaces and line breaks counts as one space, and those at the ends of a text
+    do not count.
+  - CHANGED: anything else, even one letter, or a space added inside a word.
+- **Title:** SAME, SPACES_ONLY or CHANGED, in the same way.
 - **Main finish date** (the register's "primary completion date"): SAME, LATER, EARLIER, ADDED, REMOVED, or
   SAME_MONTH_OTHER_FORM when one date gives only a month and the other fits inside it.
-- **Participants:** SAME, MORE, FEWER, ADDED or REMOVED.
-- **Status, title, and whether the date and the number are planned or actual:** SAME or CHANGED.
+- **Participants:** SAME, MORE, FEWER, ADDED or REMOVED. When the register gives no number, `-1` is stored.
+- **Status, and whether the date and the number are planned or actual:** SAME or CHANGED.
 
 ## The results clock
 
@@ -67,16 +71,17 @@ may report later. If the register shows a request or certificate to report later
 ## How it reads
 
 The contract builds one address from the typed trial number, on the register's own data service:
-`https://clinicaltrials.gov/api/v2/studies/`. That service writes Markdown, so code takes out the
-backslashes that Markdown puts before punctuation signs. List marks stay as the service gives them, and every run of
-spaces and line breaks is made one space. A few entries hold codes such as `&gt;` in the register's own data; these
-are kept as they are. Each validator reads it itself and agrees only if its whole result equals
-the leader's. Decisions are by majority, so a result can be stored although a validator disagreed. Without a majority
-nothing is stored and the call can be sent again.
+`https://clinicaltrials.gov/api/v2/studies/`. Every text is stored exactly as that service sends it, character for
+character; nothing is tidied. The service sends the details of a measurement in Markdown, where a backslash can stand
+before a sign such as `<` or `[`. On the register's own site the same text can look different.
 
-Nothing is stored when the register cannot be read, does not know the number, answers with another number, does not accept the number, holds the
-trial's details back, or gives a record in a form the contract does not know. The caller gets the reason. A page that
-cannot be read never counts as "no results".
+Each validator reads the register itself and agrees only if its whole result equals the leader's. Decisions are by
+majority, so a result can be stored although a validator disagreed. Without a majority nothing is stored and the call can
+be sent again.
+
+Nothing is stored when the register cannot be read, does not know or accept the number, answers with another number,
+holds the trial's details back, or gives a record in a form the contract does not know. The caller gets the reason. A
+page that cannot be read never counts as "no results".
 
 ## Limits
 
@@ -88,7 +93,9 @@ cannot be read never counts as "no results".
 - Copies cannot be made once results are public, or when the register lists no main measurement. Plans with more than
   100 main measurements, or 60,000 characters in them, are refused.
 - Whoever makes a copy chooses the person who judges. The contract only checks that it is another account.
-- One source. If the register changes its format, readings are refused.
+- One source. If the register changes its format, readings are refused. If it only changes how it sends a text, a
+  comparison can say SPACES_ONLY or CHANGED although nobody edited the entry.
+- If a trial's number changes, its copies can no longer be compared.
 
 ## The rehearsal contract
 

@@ -8,6 +8,7 @@ The register is ClinicalTrials.gov. Its entries can be edited. This contract sto
 for one trial when a call ran. A stored reading is never edited or deleted.
 
 - freeze: keeps a copy of a trial's plan (main measurements, main finish date, number of participants, status).
+- Texts are stored exactly as the register's data service sends them; nothing is tidied.
 - compare: reads the register again and records, item by item, how the new reading differs from one copy.
 - results_clock: records whether results were first sent within 12 months of the actual main finish date.
 - ask_model: when the main measurements are written differently, a model gives one suggestion.
@@ -27,7 +28,6 @@ API = "https://clinicaltrials.gov/api/v2/studies/"
 CLOCK_FIELDS = ("NCTId,BriefTitle,OverallStatus,PrimaryCompletionDateStruct,LastUpdatePostDate,ResultsFirstSubmitDate,"
                 "ResultsFirstPostDate,DispFirstSubmitDate,HasResults,UnpostedAnnotation,StudyType")
 PLAN_FIELDS = CLOCK_FIELDS + ",EnrollmentInfo,PrimaryOutcome"
-PUNCTUATION = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
 LETTERS_AND_DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 DIGITS = "0123456789"
 DAY = 86400
@@ -164,23 +164,12 @@ def _dict(x, key) -> dict:
     return v
 
 
-def unescaped(s: str) -> str:
-    """The data service writes Markdown: a backslash before a punctuation sign belongs to Markdown, not to the text."""
-    out, i = [], 0
-    while i < len(s):
-        if s[i] == "\\" and i + 1 < len(s) and s[i + 1] in PUNCTUATION:
-            i += 1
-        out.append(s[i])
-        i += 1
-    return "".join(out)
-
-
 def _text(x, key) -> str:
-    """The field's words, runs of spaces and line breaks made one space; '' when the field is not there."""
+    """The field exactly as the register's data service sends it; '' when the field is not there."""
     v = x.get(key, "")
     if type(v) is not str:
         raise Bad("R_LAYOUT")
-    return " ".join(unescaped(v).split())
+    return v
 
 
 def _date(x, key, whole: bool) -> str:
@@ -204,7 +193,7 @@ def measurements_of(ps: dict) -> list:
         if type(r) is not dict:
             raise Bad("R_LAYOUT")
         m = {"name": _text(r, "measure"), "time": _text(r, "timeFrame"), "details": _text(r, "description")}
-        if not m["name"]:
+        if not m["name"].strip():
             raise Bad("R_LAYOUT")
         out.append(m)
     if sum(len(v) for m in out for v in m.values()) > MAX_PLAN:
@@ -285,7 +274,7 @@ def record_of(text, trial: str, plan: bool) -> dict:
             raise Bad("R_LAYOUT")
     if r["finish_type"] not in DATE_TYPES or len(r["title"]) > MAX_TITLE:
         raise Bad("R_LAYOUT")
-    if (r["finish_type"] and not r["finish_date"]) or not r["title"] or not r["register_updated"]:
+    if (r["finish_type"] and not r["finish_date"]) or not r["title"].strip() or not r["register_updated"]:
         raise Bad("R_LAYOUT")
     # "Results are public" and its two dates must say the same thing, or nothing is stored.
     if public != bool(r["results_first_sent"]) or public != bool(r["results_first_public"]):
@@ -361,7 +350,7 @@ def _count(rows) -> dict:
 
 
 def _minus(a: list, b: list) -> list:
-    """The measurements of a that b does not hold, counting repeats, in a's order."""
+    """The measurements of a that b does not hold character for character, counting repeats, in a's order."""
     left = _count(json.dumps(x, sort_keys=True) for x in b)
     out = []
     for x in a:
@@ -371,6 +360,18 @@ def _minus(a: list, b: list) -> list:
         else:
             out.append(x)
     return out
+
+
+def _words(rows: list) -> list:
+    """The texts of a list with every run of spaces and line breaks counted as one space, in one fixed order."""
+    return sorted(json.dumps({k: " ".join(v.split()) for k, v in x.items()}, sort_keys=True) for x in rows)
+
+
+def compare_texts(old: list, new: list) -> str:
+    """SAME: identical characters. SPACES_ONLY: identical once every run of spaces and line breaks counts as one space."""
+    if _count(json.dumps(x, sort_keys=True) for x in old) == _count(json.dumps(x, sort_keys=True) for x in new):
+        return "SAME"
+    return "SPACES_ONLY" if _words(old) == _words(new) else "CHANGED"
 
 
 def compare_dates(old: str, new: str) -> str:
@@ -399,18 +400,17 @@ def compare_counts(old: int, new: int) -> str:
 
 
 def differences(old: dict, new: dict) -> dict:
-    gone, came = _minus(old["measurements"], new["measurements"]), _minus(new["measurements"], old["measurements"])
     same = lambda k: "SAME" if old[k] == new[k] else "CHANGED"  # noqa: E731
     return {
-        "measurements": "CHANGED" if gone or came else "SAME",
-        "measurements_only_in_copy": gone,
-        "measurements_only_now": came,
+        "measurements": compare_texts(old["measurements"], new["measurements"]),
+        "measurements_only_in_copy": _minus(old["measurements"], new["measurements"]),
+        "measurements_only_now": _minus(new["measurements"], old["measurements"]),
         "finish_date": compare_dates(old["finish_date"], new["finish_date"]),
         "finish_type": same("finish_type"),
         "participants": compare_counts(old["participants"], new["participants"]),
         "participants_type": same("participants_type"),
         "status": same("status"),
-        "title": same("title"),
+        "title": compare_texts([{"title": old["title"]}], [{"title": new["title"]}]),
     }
 
 
@@ -433,9 +433,8 @@ def build_prompt(old: list, new: list) -> str:
 
 
 def pair_key(old: list, new: list) -> str:
-    """One key for each pair of old and new wording. The order of the measurements does not count, as in differences()."""
-    lists = [sorted(json.dumps(x, sort_keys=True) for x in rows) for rows in (old, new)]
-    return hashlib.sha256(json.dumps(lists).encode("utf-8")).hexdigest()
+    """One key for each pair of old and new wording. Order and runs of spaces do not count."""
+    return hashlib.sha256(json.dumps([_words(old), _words(new)]).encode("utf-8")).hexdigest()
 
 
 def parse_answer(raw) -> str:
@@ -457,16 +456,17 @@ RULES = {
     "what": "Every record says what ClinicalTrials.gov showed for one trial when a call ran. It does not say that the "
             "register is right, that a trial is good or safe, or that anyone broke a rule.",
     "source": API + "<trial number>, the register's data service; the address is built by code",
-    "words": "The register's own text. Its data service writes Markdown: the backslashes Markdown puts before punctuation signs are "
-             "taken out, list marks stay as the service gives them, and every run of spaces and line breaks is made one space.",
+    "words": "Every text is stored exactly as the register's data service sends it, character for character. The service sends the "
+             "details of a measurement in Markdown, where a backslash can stand before a sign such as < or [.",
     "agreement": "Each validator reads the register itself and agrees only if its whole result equals the leader's. "
                  "Decisions are by majority. Without a majority nothing is stored and the call can be sent again.",
     "freeze": "Stores the trial's main measurements, main finish date (the register's primary completion date), number "
-              "of participants and status. Refused when results are already public or no main measurement is listed. "
+              "of participants (-1 when the register gives none) and status. Refused when results are already public or no main measurement is listed. "
               "open_plan is true when the register still shows the finish date as planned or missing and the trial as "
               "not completed, terminated or withdrawn. The copy shows the plan at that moment, not the first plan.",
-    "compare": "Reads the register again and compares it with one copy. Runs of spaces, line breaks and the order of "
-               "measurements do not count; any other difference in the words does. LATER and EARLIER compare dates. "
+    "compare": "Reads the register again and compares it with one copy. Main measurements and title: SAME means "
+               "identical characters. SPACES_ONLY means identical once every run of spaces and line breaks counts as one "
+               "space and those at the ends do not count. Anything else is CHANGED. The order of measurements does not count. LATER and EARLIER compare dates. "
                "SAME_MONTH_OTHER_FORM means one of the two dates gives only a month and the other fits inside it.",
     "clock": "Compares the date results were first sent with the same day one year after the actual main finish date, "
              "that day included. 29 February counts as 28 February. A date with only a month is decided only when "
@@ -474,13 +474,16 @@ RULES = {
     "clock_answers": list(CLOCKS),
     "law": "Some trials need not report results, and some may report later. A clock answer is not a legal finding. "
            "delay_request is the date the register shows for a request or certificate to report later.",
-    "model": "ask_model is possible only when main measurements changed. It stores one suggestion for each pair of old "
+    "model": "ask_model is possible only when main measurements are CHANGED. It stores one suggestion for each pair of old "
              "and new wording: SAME, DIFFERENT or UNCLEAR. If the model gives none of these, nothing is stored. "
-             "The order of the measurements does not count. It changes no other record.",
+             "Order and runs of spaces do not make a new pair. It changes no other record.",
     "person": "Whoever makes a copy names one other account. Only that account can judge comparisons with that "
-              "copy, and only when main measurements changed. It can judge again; every judgement stays visible and the last one is the current one. A judgement "
+              "copy, and only when main measurements are CHANGED, with a reason of "
+              f"1 to {MAX_NOTE} characters that has at least one letter A to Z or digit. It can judge again; every judgement stays visible and the last one is the current one. A judgement "
               "changes no other record.",
     "limits": "Sees the register only when a call runs. A change made and undone between two readings is missed. "
+              "If the service changes how it sends a text, a comparison can say SPACES_ONLY or CHANGED although nobody edited the entry. "
+              "If a trial's number changes, its copies can no longer be compared. "
               f"Plans with more than {MAX_MEASUREMENTS} main measurements or {MAX_PLAN} characters in them are refused.",
 }
 
@@ -612,7 +615,7 @@ class TrialPromiseLock(gl.Contract):
     def ask_model(self, comparison_number: int) -> dict:
         c = self._get(self.comparisons, comparison_number, "comparison")
         if c["measurements"] != "CHANGED":
-            raise gl.vm.UserError("C_NOTHING_TO_ASK: the main measurements are the same")
+            raise gl.vm.UserError("C_NOTHING_TO_ASK: the main measurements are not CHANGED")
         old, new = self._get(self.copies, c["copy"], "copy")["measurements"], c["now"]["measurements"]
         key = pair_key(old, new)
         if key in self.suggestions:
@@ -637,10 +640,10 @@ class TrialPromiseLock(gl.Contract):
         if self._me() != c["person"]:
             raise gl.vm.UserError("C_NOT_THE_PERSON: only the account named with the copy may judge it")
         if c["measurements"] != "CHANGED":
-            raise gl.vm.UserError("C_NOTHING_TO_JUDGE: the main measurements are the same")
+            raise gl.vm.UserError("C_NOTHING_TO_JUDGE: the main measurements are not CHANGED")
         if type(judgement) is not str or judgement not in JUDGEMENTS:
             raise gl.vm.UserError("C_JUDGEMENT: write WORDING_ONLY, REAL_CHANGE or CANNOT_TELL")
-        n = " ".join(note.split()) if type(note) is str else ""
+        n = note if type(note) is str else ""
         if not any(ch in LETTERS_AND_DIGITS for ch in n) or len(n) > MAX_NOTE:
             raise gl.vm.UserError(f"C_NOTE: write a reason of at most {MAX_NOTE} characters, with at least one letter A to Z or digit")
         c["judgements"].append({"judgement": judgement, "note": n, "at": iso_seconds(self._now())})

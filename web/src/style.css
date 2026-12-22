@@ -62,3 +62,4 @@ button.act { margin:8px 8px 0 0; }
 
 .check, .check * { overflow-wrap: anywhere; }
 .check table, .check table * { overflow-wrap: normal; }
+.check p, .check td, .plan li, .plan li * { white-space: pre-wrap; }

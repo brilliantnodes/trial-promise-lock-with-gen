@@ -15,8 +15,6 @@ METHOD = '''    @gl.public.write
         e = json.loads(edits)
         if type(e) is not dict or any(k not in ("measurements", "finish_date", "finish_type", "participants", "status") for k in e):
             raise gl.vm.UserError("C_EDITS: unknown edit")
-        for m in e.get("measurements", []):
-            m.update({k: " ".join(m[k].split()) for k in ("name", "time", "details")})
         now = self._now()
         r = agreed_reading(t, True)
         r.update(e)

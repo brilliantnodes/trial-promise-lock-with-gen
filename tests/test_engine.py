@@ -146,14 +146,15 @@ A, B = ("Pain", "Week 12", "Scale 0 to 10"), ("Sleep", "Week 4", "Hours")
 
 
 @pytest.mark.parametrize("new,gone,came", [
-    ([A, B], 0, 0), ([B, A], 0, 0), ([("  Pain ", "Week\n12", "Scale 0  to 10"), B], 0, 0),
+    ([A, B], 0, 0), ([B, A], 0, 0), ([("  Pain ", "Week\n12", "Scale 0  to 10"), B], -1, -1), ([B, ("Pain", "Week 12", "Scale 0 to\u00a010")], -1, -1),  # spaces only
+    ([("Pain", "Week1 2", A[2]), B], 1, 1), ([("Pain", "Week 12", "Scale 0 to \\10"), B], 1, 1), ([("  Pain", "Week 12", A[2])], 2, 1),
     ([A], 1, 0), ([A, B, B], 0, 1), ([A, B, ("Weight", "", "")], 0, 1), ([], 2, 0),
     ([("Pain", "Week 4", A[2]), ("Sleep", "Week 12", B[2])], 2, 2),  # the times swapped places
     ([("pain", "Week 12", A[2]), B], 1, 1), ([("Pain", "Week 12", ""), B], 1, 1), ([("Pain", "Week 24", A[2]), B], 1, 1)])
 def test_measurements(new, gone, came):
     d = E.differences(read(rec(outcomes=[A, B])), read(rec(outcomes=new)))
-    assert (len(d["measurements_only_in_copy"]), len(d["measurements_only_now"])) == (gone, came)
-    assert d["measurements"] == ("CHANGED" if gone or came else "SAME")
+    assert (len(d["measurements_only_in_copy"]), len(d["measurements_only_now"])) == (abs(gone), abs(came))
+    assert d["measurements"] == ("CHANGED" if gone > 0 or came > 0 else "SPACES_ONLY" if gone else "SAME")
 
 
 def test_answers():
@@ -200,6 +201,9 @@ def test_every_saved_real_record():
             if r["problem"]:
                 problems[n] = r["problem"].split()[0]
                 continue
+            st, own = s["protocolSection"], s["protocolSection"].get("outcomesModule", {}).get("primaryOutcomes", [])
+            assert r["title"] == st["identificationModule"]["briefTitle"]
+            assert r["measurements"] == [{"name": o["measure"], "time": o.get("timeFrame", ""), "details": o.get("description", "")} for o in own], n
             got = E.clock_of(r, dn(date(2026, 12, 22)))
             assert got == other_clock(s, date(2026, 12, 22)), n
             short = {k: v for k, v in r.items() if k not in ("participants", "participants_type", "measurements")}
@@ -223,21 +227,27 @@ def test_open_plan():
         assert E.open_plan(read(rec(finish=finish, status=status))) is want
 
 
-def test_the_words_equal_the_registers_plain_text():
-    """Attack 2, G1: the plain-text form breaks long web addresses, the Markdown form does not. Both hold the same letters."""
-    tight = lambda t: "".join(t.replace("*", "-").split())  # noqa: E731  (the plain form writes "-" for a list, Markdown "*")
-    texts = 0
+def test_texts_are_stored_untouched():
+    """All three attacks found a fault in tidying the register's text. Nothing is tidied any more."""
+    odd = ("  Balance \\[ABBS] Score) ", "Week\r\n12  ", "* \\< 25mm\n* a\\\\b &gt; \u00a0c https://x.org/" + "a" * 200)
+    m = read(rec(outcomes=[odd]))["measurements"][0]
+    assert (m["name"], m["time"], m["details"]) == odd
+    assert read(rec(outcomes=[(" \n ", "", "")])) == {"problem": "R_LAYOUT"}
     for n, d in fixture_file("same-texts-in-both-forms-2026-12-22.json.gz").items():
-        for plain, markdown in zip(d["plain"], d["markdown"], strict=True):
-            assert tight(plain) == tight(E.unescaped(markdown)), n
-            texts += 1
-    assert texts > 3000
-    d = fixture_file("same-texts-in-both-forms-2026-12-22.json.gz")["NCT07146477"]["markdown"]
-    assert any("mapping-food-outlet-census/" in E._text({"d": t}, "d") for t in d)
-    assert E.unescaped(r"a \< b \\text \x c\ d" + "\\") == r"a < b \text \x c\ d" + "\\"
+        for i, (plain, markdown) in enumerate(zip(d["plain"], d["markdown"], strict=True)):
+            assert E._text({"x": markdown}, "x") == markdown
+            if i % 3 or i == 0:  # title, name and time are the same in both of the service's forms; only details are Markdown
+                assert plain.split() == markdown.split(), n
+
+
+def test_title():
+    a, b = read(rec()), read(rec())
+    for title, want in (("A trial", "SAME"), ("A  trial\n", "SPACES_ONLY"), ("Atrial", "CHANGED"), ("a trial", "CHANGED")):
+        assert E.differences(a, {**b, "title": title})["title"] == want
 
 
 def test_one_suggestion_whatever_the_order():
     a, b, c = ({"name": x, "time": "", "details": ""} for x in "abc")
     assert E.pair_key([a, b], [c]) == E.pair_key([b, a], [c]) != E.pair_key([c], [a, b])
     assert E.pair_key([a, a], [c]) != E.pair_key([a], [c])
+    assert E.pair_key([{**a, "name": " a\n"}], [c]) == E.pair_key([a], [c])
