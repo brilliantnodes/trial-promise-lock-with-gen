@@ -1,0 +1,685 @@
+{
+ "tag": "v2",
+ "accounts": {
+  "owner": "0xb0D28dADdC4763Cc1D13A11bd3Bef6206e109c45",
+  "person": "0x00717e61aD42436B66848062FEf496E220315567"
+ },
+ "started": "2026-12-22 20:31:04",
+ "cases": [
+  {
+   "contract": "real",
+   "fn": "freeze",
+   "args": [
+    "NCT07762443",
+    "0x00717e61aD42436B66848062FEf496E220315567"
+   ],
+   "want": {
+    "open_plan": true,
+    "participants": 24
+   },
+   "ok": true,
+   "tx": "0x0e56bb0f1486b48ff7a7868cb07e4defcc7c0d6dc77e68c711d1fd8cc9970a14",
+   "at": "2026-12-22 20:31:27",
+   "status": "ACCEPTED",
+   "execution": "SUCCESS",
+   "result": {
+    "at": "2026-12-22T20:31:22Z",
+    "by": "0xb0d28daddc4763cc1d13a11bd3bef6206e109c45",
+    "copy": 1,
+    "delay_request": "",
+    "finish_date": "2027-12-30",
+    "finish_type": "ESTIMATED",
+    "measurements": [
+     {
+      "details": "",
+      "name": "Area Under the Curve From Time Zero to Last Quantifiable Concentration(AUC）",
+      "time": "Day1，Day28"
+     },
+     {
+      "details": "",
+      "name": "Peak Plasma Concentration (Cmax）",
+      "time": "Day1，Day28"
+     }
+    ],
+    "open_plan": true,
+    "participants": 24,
+    "participants_type": "ESTIMATED",
+    "person": "0x00717e61ad42436b66848062fef496e220315567",
+    "register_updated": "2026-10-20",
+    "results_first_public": "",
+    "results_first_sent": "",
+    "results_public": false,
+    "sent_not_public": [],
+    "status": "RECRUITING",
+    "title": "A Phase I Study of VC005 Tablets in Adolescent Subjects With Severe Alopecia Areata",
+    "trial": "NCT07762443"
+   },
+   "votes": {
+    "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "agree",
+    "0x5e880d85a70De78dDEf86236d57c42e73F560615": "idle",
+    "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "agree",
+    "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "agree",
+    "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "idle"
+   }
+  },
+  {
+   "contract": "real",
+   "fn": "compare",
+   "args": [
+    1
+   ],
+   "want": {
+    "measurements": "SAME",
+    "finish_date": "SAME",
+    "participants": "SAME",
+    "status": "SAME"
+   },
+   "ok": true,
+   "tx": "0x32b0d8df974b6d4b7a9d857992cceea6493984a59a53124318b1a2f1de8147ac",
+   "at": "2026-12-22 20:31:35",
+   "status": "ACCEPTED",
+   "execution": "SUCCESS",
+   "result": {
+    "at": "2026-12-22T20:31:29Z",
+    "by": "0xb0d28daddc4763cc1d13a11bd3bef6206e109c45",
+    "clock": "FINISH_DATE_NOT_SETTLED",
+    "comparison": 1,
+    "copy": 1,
+    "copy_record": {
+     "at": "2026-12-22T20:31:22Z",
+     "by": "0xb0d28daddc4763cc1d13a11bd3bef6206e109c45",
+     "copy": 1,
+     "delay_request": "",
+     "finish_date": "2027-12-30",
+     "finish_type": "ESTIMATED",
+     "measurements": [
+      {
+       "details": "",
+       "name": "Area Under the Curve From Time Zero to Last Quantifiable Concentration(AUC）",
+       "time": "Day1，Day28"
+      },
+      {
+       "details": "",
+       "name": "Peak Plasma Concentration (Cmax）",
+       "time": "Day1，Day28"
+      }
+     ],
+     "open_plan": true,
+     "participants": 24,
+     "participants_type": "ESTIMATED",
+     "person": "0x00717e61ad42436b66848062fef496e220315567",
+     "register_updated": "2026-10-20",
+     "results_first_public": "",
+     "results_first_sent": "",
+     "results_public": false,
+     "sent_not_public": [],
+     "status": "RECRUITING",
+     "title": "A Phase I Study of VC005 Tablets in Adolescent Subjects With Severe Alopecia Areata",
+     "trial": "NCT07762443"
+    },
+    "finish_date": "SAME",
+    "finish_type": "SAME",
+    "judgements": [],
+    "measurements": "SAME",
+    "measurements_only_in_copy": [],
+    "measurements_only_now": [],
+    "now": {
+     "delay_request": "",
+     "finish_date": "2027-12-30",
+     "finish_type": "ESTIMATED",
+     "measurements": [
+      {
+       "details": "",
+       "name": "Area Under the Curve From Time Zero to Last Quantifiable Concentration(AUC）",
+       "time": "Day1，Day28"
+      },
+      {
+       "details": "",
+       "name": "Peak Plasma Concentration (Cmax）",
+       "time": "Day1，Day28"
+      }
+     ],
+     "participants": 24,
+     "participants_type": "ESTIMATED",
+     "register_updated": "2026-10-20",
+     "results_first_public": "",
+     "results_first_sent": "",
+     "results_public": false,
+     "sent_not_public": [],
+     "status": "RECRUITING",
+     "title": "A Phase I Study of VC005 Tablets in Adolescent Subjects With Severe Alopecia Areata",
+     "trial": "NCT07762443"
+    },
+    "participants": "SAME",
+    "participants_type": "SAME",
+    "person": "0x00717e61ad42436b66848062fef496e220315567",
+    "status": "SAME",
+    "suggestion": "NOT_NEEDED",
+    "title": "SAME",
+    "trial": "NCT07762443"
+   },
+   "votes": {
+    "0x4eeaD269a60bB89c98a23c1BCd0bd101CafD90E0": "agree",
+    "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "idle",
+    "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree",
+    "0xE74a9088aD4d6dBf3C8cABcC0B91072d2a8c8afa": "idle",
+    "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree"
+   }
+  },
+  {
+   "contract": "real",
+   "fn": "freeze",
+   "args": [
+    "NCT04280705",
+    "0x00717e61aD42436B66848062FEf496E220315567"
+   ],
+   "want": "C_RESULTS_PUBLIC",
+   "ok": true,
+   "tx": "0x47658d9acbc620dda539d0fe18645ca19ed1ba694b0abc41c1026373cd6ec710",
+   "at": "2026-12-22 20:31:43",
+   "status": "ACCEPTED",
+   "execution": "ERROR",
+   "result": "C_RESULTS_PUBLIC: this trial's results are already public, so its plan may have been rewritten to match. Nothing was stored.",
+   "votes": {
+    "0x19a02f95418A6c76091CDA37C4fc542CA82805c9": "agree",
+    "0x5744305308D62592B7De585e1999c4Ea51E03C29": "agree",
+    "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "agree",
+    "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "idle",
+    "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "idle"
+   }
+  },
+  {
+   "contract": "real",
+   "fn": "results_clock",
+   "args": [
+    "NCT04280705"
+   ],
+   "want": {
+    "clock_answer": "SENT_WITHIN_12_MONTHS"
+   },
+   "ok": true,
+   "tx": "0x8addc3d7a3a0c861a0f82ae6c7d124b549a741289f445f7e8dbbbc3de0faa4dc",
+   "at": "2026-12-22 20:31:55",
+   "status": "ACCEPTED",
+   "execution": "SUCCESS",
+   "result": {
+    "at": "2026-12-22T20:31:45Z",
+    "by": "0xb0d28daddc4763cc1d13a11bd3bef6206e109c45",
+    "clock": 1,
+    "clock_answer": "SENT_WITHIN_12_MONTHS",
+    "delay_request": "",
+    "finish_date": "2020-05-21",
+    "finish_type": "ACTUAL",
+    "register_updated": "2022-03-14",
+    "results_first_public": "2020-09-25",
+    "results_first_sent": "2020-09-16",
+    "results_public": true,
+    "sent_not_public": [],
+    "status": "COMPLETED",
+    "title": "Adaptive COVID-19 Treatment Trial (ACTT)",
+    "trial": "NCT04280705"
+   },
+   "votes": {
+    "0x21e4F7ba6Ec0fbf70C019fbc0F9A797c3ed1F969": "agree",
+    "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "agree",
+    "0x240d2d7c8DF220110c26cfFFC532479319Cca0dC": "idle",
+    "0x5e880d85a70De78dDEf86236d57c42e73F560615": "agree",
+    "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "idle"
+   }
+  },
+  {
+   "contract": "real",
+   "fn": "results_clock",
+   "args": [
+    "NCT02879578"
+   ],
+   "want": {
+    "clock_answer": "SENT_LATER"
+   },
+   "ok": true,
+   "tx": "0xeb9964493e4b204478543207d1fa0d68b32ffc5fa854423d2fda7e97360041b7",
+   "at": "2026-12-22 20:32:03",
+   "status": "ACCEPTED",
+   "execution": "SUCCESS",
+   "result": {
+    "at": "2026-12-22T20:31:57Z",
+    "by": "0xb0d28daddc4763cc1d13a11bd3bef6206e109c45",
+    "clock": 2,
+    "clock_answer": "SENT_LATER",
+    "delay_request": "2019-03-11",
+    "finish_date": "2017-11-01",
+    "finish_type": "ACTUAL",
+    "register_updated": "2021-04-29",
+    "results_first_public": "2021-04-29",
+    "results_first_sent": "2021-04-02",
+    "results_public": true,
+    "sent_not_public": [],
+    "status": "COMPLETED",
+    "title": "Safety and Tolerability Study of NBI-98854 for the Treatment of Subjects With Tourette Syndrome",
+    "trial": "NCT02879578"
+   },
+   "votes": {
+    "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "agree",
+    "0x4eeaD269a60bB89c98a23c1BCd0bd101CafD90E0": "idle",
+    "0x6DC61b906F74F44612c5545b0b79486133B3556d": "idle",
+    "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "agree",
+    "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree"
+   }
+  },
+  {
+   "contract": "real",
+   "fn": "results_clock",
+   "args": [
+    "NCT06282614"
+   ],
+   "want": {
+    "clock_answer": "SENT_NOT_PUBLIC"
+   },
+   "ok": true,
+   "tx": "0x4210f1ef1e2b7b3e51f318d8aeff1e0dbf051256bdd8d209467eb49996795da6",
+   "at": "2026-12-22 20:32:10",
+   "status": "ACCEPTED",
+   "execution": "SUCCESS",
+   "result": {
+    "at": "2026-12-22T20:32:05Z",
+    "by": "0xb0d28daddc4763cc1d13a11bd3bef6206e109c45",
+    "clock": 3,
+    "clock_answer": "SENT_NOT_PUBLIC",
+    "delay_request": "",
+    "finish_date": "2025-02-14",
+    "finish_type": "ACTUAL",
+    "register_updated": "2025-04-13",
+    "results_first_public": "",
+    "results_first_sent": "",
+    "results_public": false,
+    "sent_not_public": [
+     "RELEASE 2025-11-17",
+     "RESET 2025-12-03",
+     "RELEASE 2026-08-03",
+     "RESET 2026-10-23"
+    ],
+    "status": "TERMINATED",
+    "title": "Performance and Safety of MUCOGYNE® Ovule as a Moisturizer",
+    "trial": "NCT06282614"
+   },
+   "votes": {
+    "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "agree",
+    "0x5744305308D62592B7De585e1999c4Ea51E03C29": "idle",
+    "0x5e880d85a70De78dDEf86236d57c42e73F560615": "idle",
+    "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "agree",
+    "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "agree"
+   }
+  },
+  {
+   "contract": "real",
+   "fn": "results_clock",
+   "args": [
+    "NCT03028714"
+   ],
+   "want": {
+    "clock_answer": "NO_RESULTS_SHOWN"
+   },
+   "ok": true,
+   "tx": "0xcecad122d7c31e52a80b50b1696e107222fcc3374bc7dd913c62625ce7f3b7b2",
+   "at": "2026-12-22 20:32:17",
+   "status": "ACCEPTED",
+   "execution": "SUCCESS",
+   "result": {
+    "at": "2026-12-22T20:32:12Z",
+    "by": "0xb0d28daddc4763cc1d13a11bd3bef6206e109c45",
+    "clock": 4,
+    "clock_answer": "NO_RESULTS_SHOWN",
+    "delay_request": "",
+    "finish_date": "2018-03-15",
+    "finish_type": "ACTUAL",
+    "register_updated": "2018-08-08",
+    "results_first_public": "",
+    "results_first_sent": "",
+    "results_public": false,
+    "sent_not_public": [],
+    "status": "COMPLETED",
+    "title": "The Impact of Online Quiz-games on Nutrition Knowledge and Related Outcomes Among University Students.",
+    "trial": "NCT03028714"
+   },
+   "votes": {
+    "0x19a02f95418A6c76091CDA37C4fc542CA82805c9": "idle",
+    "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "agree",
+    "0x23A15A452F19D1B616276fedC5B8B51d69082959": "idle",
+    "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "agree",
+    "0xE74a9088aD4d6dBf3C8cABcC0B91072d2a8c8afa": "agree"
+   }
+  },
+  {
+   "contract": "real",
+   "fn": "results_clock",
+   "args": [
+    "NCT05045404"
+   ],
+   "want": {
+    "clock_answer": "TRIAL_WITHDRAWN"
+   },
+   "ok": true,
+   "tx": "0x08f95dfeb7ee28c7a50f2f45c1801a548c9f39c95f4901e7adee5c86fb930bd5",
+   "at": "2026-12-22 20:32:29",
+   "status": "ACCEPTED",
+   "execution": "SUCCESS",
+   "result": {
+    "at": "2026-12-22T20:32:19Z",
+    "by": "0xb0d28daddc4763cc1d13a11bd3bef6206e109c45",
+    "clock": 5,
+    "clock_answer": "TRIAL_WITHDRAWN",
+    "delay_request": "",
+    "finish_date": "2023-02-02",
+    "finish_type": "ACTUAL",
+    "register_updated": "2023-09-13",
+    "results_first_public": "",
+    "results_first_sent": "",
+    "results_public": false,
+    "sent_not_public": [],
+    "status": "WITHDRAWN",
+    "title": "Poziotinib and Ramucirumab for the Treatment of EGFR Exon 20 Mutant Stage IV Non-small Cell Lung Cancer",
+    "trial": "NCT05045404"
+   },
+   "votes": {
+    "0x19a02f95418A6c76091CDA37C4fc542CA82805c9": "agree",
+    "0x23A15A452F19D1B616276fedC5B8B51d69082959": "agree",
+    "0x5e880d85a70De78dDEf86236d57c42e73F560615": "idle",
+    "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "agree",
+    "0xE74a9088aD4d6dBf3C8cABcC0B91072d2a8c8afa": "idle"
+   }
+  },
+  {
+   "contract": "real",
+   "fn": "results_clock",
+   "args": [
+    "NCT00204724"
+   ],
+   "want": "R_OTHER_NUMBER",
+   "ok": true,
+   "tx": "0x43a5ce236c07a8f4e428e563784fa01caad1300dcf44565be0fe3591dd51c55d",
+   "at": "2026-12-22 20:32:36",
+   "status": "ACCEPTED",
+   "execution": "ERROR",
+   "result": "R_OTHER_NUMBER: the register answered with another trial number; use its current number NCT00585533. Nothing was stored.",
+   "votes": {
+    "0x21e4F7ba6Ec0fbf70C019fbc0F9A797c3ed1F969": "agree",
+    "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "idle",
+    "0x240d2d7c8DF220110c26cfFFC532479319Cca0dC": "agree",
+    "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "agree",
+    "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "idle"
+   }
+  },
+  {
+   "contract": "real",
+   "fn": "results_clock",
+   "args": [
+    "NCT09999999"
+   ],
+   "want": "R_NOT_FOUND",
+   "ok": true,
+   "tx": "0xfd3786809a86bc0d9e5411980454a2949f667335d1f9035a75968d5aa0db4340",
+   "at": "2026-12-22 20:32:43",
+   "status": "ACCEPTED",
+   "execution": "ERROR",
+   "result": "R_NOT_FOUND: the register says it has no trial with this number. Nothing was stored.",
+   "votes": {
+    "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "idle",
+    "0x23A15A452F19D1B616276fedC5B8B51d69082959": "idle",
+    "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "agree",
+    "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree",
+    "0xee46B9Dc4c860149B1d140840284e5374854e746": "agree"
+   }
+  },
+  {
+   "contract": "rehearsal",
+   "fn": "rehearse_copy",
+   "args": [
+    "NCT07246421",
+    "0x00717e61aD42436B66848062FEf496E220315567",
+    "{\"finish_date\": \"2026-07-31\", \"participants\": 60, \"measurements\": [{\"name\": \"Change in liver fat\", \"time\": \"24 weeks\", \"details\": \"Measured by MRI\"}]}"
+   ],
+   "want": {
+    "rehearsal": true
+   },
+   "ok": true,
+   "tx": "0x433474b24c826eb5fc51b65ca20a7983baaf41e5834355bf5fcd347a39971db0",
+   "at": "2026-12-22 20:32:50",
+   "status": "ACCEPTED",
+   "execution": "SUCCESS",
+   "result": {
+    "at": "2026-12-22T20:32:45Z",
+    "by": "0xb0d28daddc4763cc1d13a11bd3bef6206e109c45",
+    "copy": 1,
+    "delay_request": "",
+    "finish_date": "2026-07-31",
+    "finish_type": "ESTIMATED",
+    "measurements": [
+     {
+      "details": "Measured by MRI",
+      "name": "Change in liver fat",
+      "time": "24 weeks"
+     }
+    ],
+    "open_plan": true,
+    "participants": 60,
+    "participants_type": "ESTIMATED",
+    "person": "0x00717e61ad42436b66848062fef496e220315567",
+    "register_updated": "2026-02-04",
+    "rehearsal": true,
+    "results_first_public": "",
+    "results_first_sent": "",
+    "results_public": false,
+    "sent_not_public": [],
+    "status": "RECRUITING",
+    "title": "Glucagon Resistance in Patients With MASLD and T2DM",
+    "trial": "NCT07246421"
+   },
+   "votes": {
+    "0x1B490819e040562a5fb40CD64B1c70D4419c38d1": "idle",
+    "0x5744305308D62592B7De585e1999c4Ea51E03C29": "agree",
+    "0x6DC61b906F74F44612c5545b0b79486133B3556d": "agree",
+    "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "idle",
+    "0x813890bC5bEDEB4F5437570962379F04738F18Cb": "agree"
+   }
+  },
+  {
+   "contract": "rehearsal",
+   "fn": "compare",
+   "args": [
+    1
+   ],
+   "want": {
+    "measurements": "CHANGED",
+    "finish_date": "LATER",
+    "participants": "FEWER",
+    "suggestion": "NOT_ASKED"
+   },
+   "ok": true,
+   "tx": "0x721b175824acabcfcddf08fb85bab142b27ef16d3e235500ee1cd057f5f1f2bc",
+   "at": "2026-12-22 20:32:58",
+   "status": "ACCEPTED",
+   "execution": "SUCCESS",
+   "result": {
+    "at": "2026-12-22T20:32:52Z",
+    "by": "0xb0d28daddc4763cc1d13a11bd3bef6206e109c45",
+    "clock": "FINISH_DATE_NOT_SETTLED",
+    "comparison": 1,
+    "copy": 1,
+    "copy_record": {
+     "at": "2026-12-22T20:32:45Z",
+     "by": "0xb0d28daddc4763cc1d13a11bd3bef6206e109c45",
+     "copy": 1,
+     "delay_request": "",
+     "finish_date": "2026-07-31",
+     "finish_type": "ESTIMATED",
+     "measurements": [
+      {
+       "details": "Measured by MRI",
+       "name": "Change in liver fat",
+       "time": "24 weeks"
+      }
+     ],
+     "open_plan": true,
+     "participants": 60,
+     "participants_type": "ESTIMATED",
+     "person": "0x00717e61ad42436b66848062fef496e220315567",
+     "register_updated": "2026-02-04",
+     "rehearsal": true,
+     "results_first_public": "",
+     "results_first_sent": "",
+     "results_public": false,
+     "sent_not_public": [],
+     "status": "RECRUITING",
+     "title": "Glucagon Resistance in Patients With MASLD and T2DM",
+     "trial": "NCT07246421"
+    },
+    "finish_date": "LATER",
+    "finish_type": "SAME",
+    "judgements": [],
+    "measurements": "CHANGED",
+    "measurements_only_in_copy": [
+     {
+      "details": "Measured by MRI",
+      "name": "Change in liver fat",
+      "time": "24 weeks"
+     }
+    ],
+    "measurements_only_now": [
+     {
+      "details": "Measured using [11C]palmitate positron-emission tomography (PET)",
+      "name": "Hepatic FFA oxidation rate (µmol/100Ml/min)",
+      "time": "30 minutes at steady-state"
+     },
+     {
+      "details": "Mass spectrometry-based lipidomic/proteomic profiles of paired adipose and plasma samples.",
+      "name": "Blood and adipose tissue proteomic and lipidomic profiles",
+      "time": "30 minutes after steady-state"
+     }
+    ],
+    "now": {
+     "delay_request": "",
+     "finish_date": "2027-07-31",
+     "finish_type": "ESTIMATED",
+     "measurements": [
+      {
+       "details": "Measured using [11C]palmitate positron-emission tomography (PET)",
+       "name": "Hepatic FFA oxidation rate (µmol/100Ml/min)",
+       "time": "30 minutes at steady-state"
+      },
+      {
+       "details": "Mass spectrometry-based lipidomic/proteomic profiles of paired adipose and plasma samples.",
+       "name": "Blood and adipose tissue proteomic and lipidomic profiles",
+       "time": "30 minutes after steady-state"
+      }
+     ],
+     "participants": 24,
+     "participants_type": "ESTIMATED",
+     "register_updated": "2026-02-04",
+     "results_first_public": "",
+     "results_first_sent": "",
+     "results_public": false,
+     "sent_not_public": [],
+     "status": "RECRUITING",
+     "title": "Glucagon Resistance in Patients With MASLD and T2DM",
+     "trial": "NCT07246421"
+    },
+    "participants": "FEWER",
+    "participants_type": "SAME",
+    "person": "0x00717e61ad42436b66848062fef496e220315567",
+    "status": "SAME",
+    "suggestion": "NOT_ASKED",
+    "title": "SAME",
+    "trial": "NCT07246421"
+   },
+   "votes": {
+    "0x23A15A452F19D1B616276fedC5B8B51d69082959": "agree",
+    "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree",
+    "0x5744305308D62592B7De585e1999c4Ea51E03C29": "idle",
+    "0xE74a9088aD4d6dBf3C8cABcC0B91072d2a8c8afa": "idle",
+    "0xee46B9Dc4c860149B1d140840284e5374854e746": "agree"
+   }
+  },
+  {
+   "contract": "rehearsal",
+   "fn": "ask_model",
+   "args": [
+    1
+   ],
+   "want": {
+    "suggestion": "DIFFERENT"
+   },
+   "ok": true,
+   "tx": "0x2a4e6a89a168a946f26441a54ae511e3f5f78198b33fba3dd55cff7efb7e10a3",
+   "at": "2026-12-22 20:33:09",
+   "status": "ACCEPTED",
+   "execution": "SUCCESS",
+   "result": {
+    "comparison": 1,
+    "suggestion": "DIFFERENT"
+   },
+   "votes": {
+    "0x19a02f95418A6c76091CDA37C4fc542CA82805c9": "idle",
+    "0x23A15A452F19D1B616276fedC5B8B51d69082959": "agree",
+    "0x5e880d85a70De78dDEf86236d57c42e73F560615": "idle",
+    "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "agree",
+    "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree"
+   }
+  },
+  {
+   "contract": "rehearsal",
+   "fn": "judge",
+   "args": [
+    1,
+    "REAL_CHANGE",
+    "not the named person"
+   ],
+   "want": "C_NOT_THE_PERSON",
+   "ok": true,
+   "tx": "0xd1ba4bcc20cbbb8ecead62a883420f134c92b06ac9f70e1f44c4189ee54340fa",
+   "at": "2026-12-22 20:33:16",
+   "status": "ACCEPTED",
+   "execution": "ERROR",
+   "result": "C_NOT_THE_PERSON: only the account named with the copy may judge it",
+   "votes": {
+    "0x240d2d7c8DF220110c26cfFFC532479319Cca0dC": "idle",
+    "0x4eeaD269a60bB89c98a23c1BCd0bd101CafD90E0": "agree",
+    "0x5e880d85a70De78dDEf86236d57c42e73F560615": "idle",
+    "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "agree",
+    "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree"
+   }
+  },
+  {
+   "contract": "rehearsal",
+   "fn": "judge",
+   "args": [
+    1,
+    "REAL_CHANGE",
+    "another measurement"
+   ],
+   "want": {
+    "judgement": "REAL_CHANGE"
+   },
+   "ok": true,
+   "tx": "0x85c9af806bd21309805bbfb303dab6cd11db8a798af83d0b3d375ce3d3b4603c",
+   "at": "2026-12-22 20:33:24",
+   "status": "ACCEPTED",
+   "execution": "SUCCESS",
+   "result": {
+    "comparison": 1,
+    "judgement": "REAL_CHANGE",
+    "judgements": 1
+   },
+   "votes": {
+    "0x1B490819e040562a5fb40CD64B1c70D4419c38d1": "idle",
+    "0x23A15A452F19D1B616276fedC5B8B51d69082959": "idle",
+    "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree",
+    "0x6DC61b906F74F44612c5545b0b79486133B3556d": "agree",
+    "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "agree"
+   }
+  }
+ ],
+ "deploy_tx": "0xb6c52e24a4e3bedc9a19964e63016cdb881699af58ae045b380bb63d1cfbc1e3",
+ "rehearsal_deploy_tx": "0xa452d8ca1e3622e181ed28bddff217cb7a07bffc963ce17c15b0ae865df98ee8",
+ "contract": "0xD51531785d21A972b0E3A28F6D21adb07CBeC4A3",
+ "rehearsal_contract": "0x0ce0001803de06Ea9d7F40439f972F397e42bC71"
+}

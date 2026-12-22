@@ -24,8 +24,10 @@ import hashlib
 import json
 
 API = "https://clinicaltrials.gov/api/v2/studies/"
-FIELDS = ("NCTId,BriefTitle,OverallStatus,PrimaryCompletionDateStruct,LastUpdatePostDate,ResultsFirstSubmitDate,"
-          "ResultsFirstPostDate,DispFirstSubmitDate,HasResults,UnpostedAnnotation,StudyType,EnrollmentInfo,PrimaryOutcome")
+CLOCK_FIELDS = ("NCTId,BriefTitle,OverallStatus,PrimaryCompletionDateStruct,LastUpdatePostDate,ResultsFirstSubmitDate,"
+                "ResultsFirstPostDate,DispFirstSubmitDate,HasResults,UnpostedAnnotation,StudyType")
+PLAN_FIELDS = CLOCK_FIELDS + ",EnrollmentInfo,PrimaryOutcome"
+PLAIN = "&markupFormat=legacy"  # the register's plain text, without the backslashes of its Markdown form
 DIGITS = "0123456789"
 DAY = 86400
 MAX_RAW = 1000000
@@ -102,13 +104,10 @@ def first_last(s) -> tuple:
     return days_from_civil(y, m, 1), days_from_civil(y, m, days_in_month(y, m))
 
 
-def twelve_months_after(s) -> tuple:
-    """The same day one year on, for the first and the last day the date can mean. 29 February gives 28 February."""
-    y, m, d = date_parts(s)
-    a = d or 1
-    b = d or days_in_month(y, m)
-    last = days_in_month(y + 1, m)
-    return days_from_civil(y + 1, m, min(a, last)), days_from_civil(y + 1, m, min(b, last))
+def twelve_months_after(n: int) -> int:
+    """The same day one year on, as day numbers. 29 February gives 28 February."""
+    y, m, d = civil(n)
+    return days_from_civil(y + 1, m, min(d, days_in_month(y + 1, m)))
 
 
 def tx_seconds(stamp) -> int:
@@ -120,9 +119,8 @@ def tx_seconds(stamp) -> int:
     return days_from_civil(y, mo, d) * DAY + int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2] or 0)
 
 
-def iso_seconds(t: int) -> str:
-    z = t // DAY + 719468
-    r = t % DAY
+def civil(n: int) -> tuple:
+    z = n + 719468
     era = z // 146097
     doe = z - era * 146097
     yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
@@ -130,7 +128,12 @@ def iso_seconds(t: int) -> str:
     mp = (5 * doy + 2) // 153
     d = doy - (153 * mp + 2) // 5 + 1
     m = mp + (3 if mp < 10 else -9)
-    y = yoe + era * 400 + (1 if m <= 2 else 0)
+    return yoe + era * 400 + (1 if m <= 2 else 0), m, d
+
+
+def iso_seconds(t: int) -> str:
+    y, m, d = civil(t // DAY)
+    r = t % DAY
     return f"{y:04d}-{m:02d}-{d:02d}T{r // 3600:02d}:{(r % 3600) // 60:02d}:{r % 60:02d}Z"
 
 
@@ -208,14 +211,17 @@ def sent_events(obj: dict) -> list:
     for r in rows:
         if type(r) is not dict or r.get("type") not in EVENT_TYPES:
             raise Bad("R_LAYOUT")
-        out.append(r["type"] + " " + _date(r, "date", True))
+        d = _date(r, "date", True)
+        if not d and r.get("dateUnknown") is not True:
+            raise Bad("R_LAYOUT")
+        out.append(r["type"] + " " + (d or "date unknown"))
     if not any(e.startswith("RELEASE ") for e in out):
         raise Bad("R_LAYOUT")
     return out
 
 
-def record_of(text, trial: str) -> dict:
-    """Code's whole reading of one record. Raises Bad with a READ_PROBLEMS code when anything is not as known."""
+def record_of(text, trial: str, plan: bool) -> dict:
+    """Code's whole reading of one record; the plan (participants, main measurements) only when it is asked for. Raises Bad with a READ_PROBLEMS code when anything is not as known."""
     if len(text) > MAX_RAW:
         raise Bad("R_TOO_LONG")
     try:
@@ -243,19 +249,12 @@ def record_of(text, trial: str) -> dict:
     if type(public) is not bool:
         raise Bad("R_LAYOUT")
     finish = _dict(st, "primaryCompletionDateStruct")
-    people = _dict(design, "enrollmentInfo")
-    count = people.get("count", -1)
-    if type(count) is not int or count < -1 or count > MAX_COUNT or ("count" in people and count < 0):
-        raise Bad("R_LAYOUT")
     r = {
         "trial": trial,
         "title": _text(ident, "briefTitle"),
         "status": status,
         "finish_date": _date(finish, "date", False),
         "finish_type": finish.get("type", ""),
-        "participants": count,
-        "participants_type": people.get("type", ""),
-        "measurements": measurements_of(ps),
         "results_public": public,
         "results_first_sent": _date(st, "resultsFirstSubmitDate", True),
         "results_first_public": _date(_dict(st, "resultsFirstPostDateStruct"), "date", True),
@@ -263,7 +262,15 @@ def record_of(text, trial: str) -> dict:
         "delay_request": _date(st, "dispFirstSubmitDate", True),
         "register_updated": _date(_dict(st, "lastUpdatePostDateStruct"), "date", True),
     }
-    if r["finish_type"] not in DATE_TYPES or r["participants_type"] not in DATE_TYPES or len(r["title"]) > MAX_TITLE:
+    if plan:
+        people = _dict(design, "enrollmentInfo")
+        count = people.get("count", -1)
+        if type(count) is not int or count > MAX_COUNT or ("count" in people and count < 0):
+            raise Bad("R_LAYOUT")
+        r.update({"participants": count, "participants_type": people.get("type", ""), "measurements": measurements_of(ps)})
+        if r["participants_type"] not in DATE_TYPES:
+            raise Bad("R_LAYOUT")
+    if r["finish_type"] not in DATE_TYPES or len(r["title"]) > MAX_TITLE:
         raise Bad("R_LAYOUT")
     if (r["finish_type"] and not r["finish_date"]) or not r["title"] or not r["register_updated"]:
         raise Bad("R_LAYOUT")
@@ -273,14 +280,14 @@ def record_of(text, trial: str) -> dict:
     return r
 
 
-def reading_of(status, text, trial: str) -> dict:
+def reading_of(status, text, trial: str, plan: bool = True) -> dict:
     """{'problem': ''} plus the record, or only {'problem': 'R_...'}: the exact form every validator must reproduce."""
     if status == 404 and text.strip() == "NCT number " + trial + " not found":
         return {"problem": "R_NOT_FOUND"}
     if status != 200:
         return {"problem": "R_FETCH"}
     try:
-        r = record_of(text, trial)
+        r = record_of(text, trial, plan)
     except Bad as e:
         return {"problem": str(e)}
     r["problem"] = ""
@@ -295,24 +302,29 @@ def problem_words(p: str) -> str:
 # ---- the results clock
 
 
+def clock_on_day(r: dict, finish: int, today: int) -> str:
+    """The answer when the main finish date is exactly this day."""
+    if finish > today:
+        return "FINISH_DATE_NOT_SETTLED"
+    due = twelve_months_after(finish)
+    if r["results_public"]:
+        sent = first_last(r["results_first_sent"])[0]
+        if sent < finish:
+            return "DATES_DO_NOT_FIT"
+        return "SENT_WITHIN_12_MONTHS" if sent <= due else "SENT_LATER"
+    if r["sent_not_public"]:
+        return "SENT_NOT_PUBLIC"
+    return "12_MONTHS_NOT_OVER" if today <= due else "NO_RESULTS_SHOWN"
+
+
 def clock_of(r: dict, today: int) -> str:
     if r["status"] == "WITHDRAWN":
         return "TRIAL_WITHDRAWN"
-    if r["finish_type"] != "ACTUAL" or not r["finish_date"] or first_last(r["finish_date"])[0] > today:
+    if r["finish_type"] != "ACTUAL" or not r["finish_date"]:
         return "FINISH_DATE_NOT_SETTLED"
-    first_due, last_due = twelve_months_after(r["finish_date"])
-    if r["results_public"]:
-        sent = first_last(r["results_first_sent"])[0]
-        if sent < first_last(r["finish_date"])[0]:
-            return "DATES_DO_NOT_FIT"
-        if sent <= first_due:
-            return "SENT_WITHIN_12_MONTHS"
-        return "SENT_LATER" if sent > last_due else "DATE_TOO_ROUGH"
-    if r["sent_not_public"]:
-        return "SENT_NOT_PUBLIC"
-    if today <= first_due:
-        return "12_MONTHS_NOT_OVER"
-    return "NO_RESULTS_SHOWN" if today > last_due else "DATE_TOO_ROUGH"
+    first, last = first_last(r["finish_date"])
+    answers = {clock_on_day(r, d, today) for d in range(first, last + 1)}  # one day, or every day of the month
+    return answers.pop() if len(answers) == 1 else "DATE_TOO_ROUGH"
 
 
 def clock_facts(r: dict, today: int) -> dict:
@@ -410,6 +422,7 @@ def pair_key(old: list, new: list) -> str:
 
 
 def parse_answer(raw) -> str:
+    """SAME, DIFFERENT or UNCLEAR; '' when the model gave none of the three, and then nothing is stored."""
     ans = raw
     if type(ans) is not dict:
         s = str(raw)
@@ -420,39 +433,41 @@ def parse_answer(raw) -> str:
             ans = None
     v = ans.get("answer") if type(ans) is dict else None
     v = v.strip().upper() if type(v) is str else ""
-    return v if v in SUGGESTIONS else "UNCLEAR"
+    return v if v in SUGGESTIONS else ""
 
 
 RULES = {
     "what": "Every record says what ClinicalTrials.gov showed for one trial when a call ran. It does not say that the "
             "register is right, that a trial is good or safe, or that anyone broke a rule.",
     "source": API + "<trial number>, the register's data service; the address is built by code",
+    "words": "The register's plain-text form, with every run of spaces and line breaks made one space.",
     "agreement": "Each validator reads the register itself and agrees only if its whole result equals the leader's. "
                  "Decisions are by majority. Without a majority nothing is stored and the call can be sent again.",
     "freeze": "Stores the trial's main measurements, main finish date (the register's primary completion date), number "
               "of participants and status. Refused when results are already public or no main measurement is listed. "
               "open_plan is true when the register still shows the finish date as planned or missing and the trial as "
               "not completed, terminated or withdrawn. The copy shows the plan at that moment, not the first plan.",
-    "compare": "Reads the register again and compares it with one copy. Runs of spaces and the order of measurements "
-               "do not count; any other difference in the words does. LATER and EARLIER compare dates. "
+    "compare": "Reads the register again and compares it with one copy. Runs of spaces, line breaks and the order of "
+               "measurements do not count; any other difference in the words does. LATER and EARLIER compare dates. "
                "SAME_MONTH_OTHER_FORM means one of the two dates gives only a month and the other fits inside it.",
     "clock": "Compares the date results were first sent with the same day one year after the actual main finish date, "
              "that day included. 29 February counts as 28 February. A date with only a month is decided only when "
-             "every day of that month gives the same answer. Dates are UTC.",
+             "every day of that month gives the same answer; otherwise DATE_TOO_ROUGH. Dates are UTC.",
     "clock_answers": list(CLOCKS),
     "law": "Some trials need not report results, and some may report later. A clock answer is not a legal finding. "
            "delay_request is the date the register shows for a request or certificate to report later.",
     "model": "ask_model is possible only when main measurements changed. It stores one suggestion for each pair of old "
-             "and new wording: SAME, DIFFERENT or UNCLEAR. It changes no other record.",
+             "and new wording: SAME, DIFFERENT or UNCLEAR. If the model gives none of these, nothing is stored. It changes no other record.",
     "person": "Whoever makes a copy names one other account. Only that account can judge comparisons with that copy. "
               "It can judge again; every judgement stays visible and the last one is the current one. A judgement "
               "changes no other record.",
-    "limits": "Sees the register only when a call runs. A change made and undone between two readings is missed.",
+    "limits": "Sees the register only when a call runs. A change made and undone between two readings is missed. "
+              f"Plans with more than {MAX_MEASUREMENTS} main measurements or {MAX_PLAN} characters are refused.",
 }
 
 
 def open_plan(r: dict) -> bool:
-    return r["finish_type"] != "ACTUAL" and r["status"] not in ("COMPLETED", "TERMINATED", "WITHDRAWN")
+    return (r["finish_type"] == "ESTIMATED" or not r["finish_date"]) and r["status"] not in ("COMPLETED", "TERMINATED", "WITHDRAWN")
 
 
 # ==== engine: end ====
@@ -461,15 +476,15 @@ def open_plan(r: dict) -> bool:
 # ------------------------------------------------------------------ the non-deterministic half (every node)
 
 
-def read_register(trial: str) -> dict:
+def read_register(trial: str, plan: bool) -> dict:
     try:
-        resp = gl.nondet.web.get(API + trial + "?fields=" + FIELDS)
+        resp = gl.nondet.web.get(API + trial + "?fields=" + (PLAN_FIELDS if plan else CLOCK_FIELDS) + PLAIN)
         status = int(getattr(resp, "status", getattr(resp, "status_code", 0)))
         body = resp.body
         text = body.decode("utf-8") if isinstance(body, (bytes, bytearray)) else str(body or "")
     except Exception:
         return {"problem": "R_FETCH"}
-    return reading_of(status, text, trial)
+    return reading_of(status, text, trial, plan)
 
 
 def agreed(fn) -> dict:
@@ -481,8 +496,8 @@ def agreed(fn) -> dict:
     return gl.vm.run_nondet_unsafe(fn, validator_fn)
 
 
-def agreed_reading(trial: str) -> dict:
-    r = agreed(lambda: read_register(trial))
+def agreed_reading(trial: str, plan: bool) -> dict:
+    r = agreed(lambda: read_register(trial, plan))
     if r["problem"]:
         raise gl.vm.UserError(problem_words(r["problem"]))
     return {k: v for k, v in r.items() if k != "problem"}
@@ -548,7 +563,7 @@ class TrialPromiseLock(gl.Contract):
         if person.lower() == self._me():
             raise gl.vm.UserError("C_PERSON: the person who judges must be another account than yours")
         now = self._now()
-        r = agreed_reading(t)
+        r = agreed_reading(t, True)
         if r["results_public"]:
             raise gl.vm.UserError("C_RESULTS_PUBLIC: this trial's results are already public, so its plan may have been "
                                   "rewritten to match. Nothing was stored.")
@@ -561,7 +576,7 @@ class TrialPromiseLock(gl.Contract):
     def compare(self, copy_number: int) -> dict:
         old = self._get(self.copies, copy_number, "copy")
         now = self._now()
-        new = agreed_reading(old["trial"])
+        new = agreed_reading(old["trial"], True)
         rec = {"copy": copy_number, "trial": old["trial"], "now": new, "clock": clock_of(new, now // DAY)}
         rec.update(differences(old, new))
         return self._full(self._keep(self.comparisons, "comparison", old["trial"], now, rec))
@@ -570,7 +585,7 @@ class TrialPromiseLock(gl.Contract):
     def results_clock(self, trial: str) -> dict:
         t = self._trial(trial)
         now = self._now()
-        rec = clock_facts(agreed_reading(t), now // DAY)
+        rec = clock_facts(agreed_reading(t, False), now // DAY)
         rec["clock_answer"] = rec.pop("clock")
         return self._keep(self.clocks, "clock", t, now, rec)
 
@@ -589,11 +604,11 @@ class TrialPromiseLock(gl.Contract):
             try:
                 return {"answer": parse_answer(gl.nondet.exec_prompt(prompt, response_format="json"))}
             except Exception:
-                return {"answer": "UNCLEAR"}
+                return {"answer": ""}
 
         answer = agreed(ask)["answer"]
         if answer not in SUGGESTIONS:
-            raise gl.vm.UserError("C_ANSWER: the model gave no usable answer")
+            raise gl.vm.UserError("C_NO_ANSWER: the model gave no usable answer. Nothing was stored; you can ask again.")
         self.suggestions[key] = answer
         return {"comparison": comparison_number, "suggestion": answer}
 
@@ -607,8 +622,8 @@ class TrialPromiseLock(gl.Contract):
         if type(judgement) is not str or judgement not in JUDGEMENTS:
             raise gl.vm.UserError("C_JUDGEMENT: write WORDING_ONLY, REAL_CHANGE or CANNOT_TELL")
         n = " ".join(note.split()) if type(note) is str else ""
-        if not n or len(n) > MAX_NOTE:
-            raise gl.vm.UserError(f"C_NOTE: a reason of 1 to {MAX_NOTE} characters is required")
+        if not any(ch.isalnum() for ch in n) or len(n) > MAX_NOTE:
+            raise gl.vm.UserError(f"C_NOTE: a reason with letters or digits, at most {MAX_NOTE} characters, is required")
         c["judgements"].append({"judgement": judgement, "note": n, "at": iso_seconds(self._now())})
         self.judgements[str(comparison_number)] = json.dumps(c["judgements"])
         return {"comparison": comparison_number, "judgement": judgement, "judgements": len(c["judgements"])}

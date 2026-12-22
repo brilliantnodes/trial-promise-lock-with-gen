@@ -1,6 +1,6 @@
 // The live contract and the rehearsal contract on GenLayer Studio, and the explorer.
-export const ADDRESS_DEFAULT = "0x6DB380AD6dD6b137DC937d1E82B6F8680171614b";
-export const REHEARSAL = "0x0fC29F3Afd59e963ecf49ea17d1b34c1F61D488D";
+export const ADDRESS_DEFAULT = "0xD51531785d21A972b0E3A28F6D21adb07CBeC4A3";
+export const REHEARSAL = "0x0ce0001803de06Ea9d7F40439f972F397e42bC71";
 export const REHEARSAL_COMPARISON = 1;
 export const EXPLORER = "https://explorer-studio.genlayer.com";
 export const REPO = "https://github.com/brilliantnodes/trial-promise-lock-with-gen";

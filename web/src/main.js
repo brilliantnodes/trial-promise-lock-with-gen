@@ -130,8 +130,9 @@ async function send(who, what, functionName, args, show) {
   $("life-note").textContent = "Recorded.";
   // The read node can lag the accepted state by a few seconds.
   for (let i = 0; i < 6; i++) { try { $("result").replaceChildren(await show(a && a.value)); break; } catch { await new Promise((r) => setTimeout(r, 2000)); } }
-  latest();
+  if (!lookedUp) latest();
 }
+let lookedUp = false;  // a visitor who looked up a trial keeps that list
 const NCT = /^NCT[0-9]{8}$/;
 const trialIn = (id) => { const t = $(id).value.trim().toUpperCase(); if (NCT.test(t)) return t; formError("A trial number is NCT and 8 digits, for example NCT07762443."); return null; };
 const asYou = () => me, asJudge = () => judge;
@@ -153,6 +154,8 @@ const CLOCK = {
   "12_MONTHS_NOT_OVER": ["grey", "12 months not over"], DATE_TOO_ROUGH: ["unclear", "The register's date is too rough to say"],
   FINISH_DATE_NOT_SETTLED: ["grey", "No actual finish date yet"], DATES_DO_NOT_FIT: ["unclear", "The register's dates do not fit together"], TRIAL_WITHDRAWN: ["grey", "The trial was withdrawn"],
 };
+// The value's own answer, and a second mark when only "planned" or "actual" changed or changed as well.
+const both = (value, type) => { const s = el("span"); s.append(pill(WORD[value])); if (type === "CHANGED") s.append(" ", pill(["no", "PLANNED OR ACTUAL: CHANGED"])); return s; };
 const pill = ([cls, word]) => el("span", `pill ${cls}`, word);
 function base(name, r, title) {
   const c = el("div", "check"), h = el("div", "check-head");
@@ -170,7 +173,7 @@ function facts(rows) { const dl = el("dl", "facts"); for (const [k, v] of rows) 
 function copyCard(r) {
   const c = base(`Copy ${r.copy}`, r, r.title);
   c.append(facts([["Main finish date", dated(r.finish_date, r.finish_type)], ["Participants", people(r.participants, r.participants_type)], ["Status", STATUS(r.status)],
-    ["Plan still open?", r.open_plan ? "Yes, when this copy was made" : "No: the register already showed the trial as finished or stopped"], ["Register entry last updated", r.register_updated]]));
+    ["Plan still open?", r.open_plan ? "Yes, when this copy was made" : "No: the main finish date was not marked as planned, or the trial had ended"], ["Register entry last updated", r.register_updated]]));
   c.append(el("p", "small", "Main measurements:"), measurements(r.measurements));
   const b = el("button", "act", "Compare with the register now"); b.type = "button"; b.addEventListener("click", () => compareWith(r.copy)); c.append(b);
   return c;
@@ -189,9 +192,10 @@ function comparisonCard(r, live = true) {
   const t = el("table"), row = (cells, tag = "td") => { const tr = el("tr"); for (const x of cells) { const d = el(tag); d.append(x); tr.append(d); } t.append(tr); };
   row(["", "Copy", "Now", ""], "th");
   row(["Main measurements", `${old.measurements.length} listed`, `${n.measurements.length} listed`, pill(WORD[r.measurements])]);
-  row(["Main finish date", dated(old.finish_date, old.finish_type), dated(n.finish_date, n.finish_type), pill(WORD[r.finish_date])]);
-  row(["Participants", people(old.participants, old.participants_type), people(n.participants, n.participants_type), pill(WORD[r.participants])]);
+  row(["Main finish date", dated(old.finish_date, old.finish_type), dated(n.finish_date, n.finish_type), both(r.finish_date, r.finish_type)]);
+  row(["Participants", people(old.participants, old.participants_type), people(n.participants, n.participants_type), both(r.participants, r.participants_type)]);
   row(["Status", STATUS(old.status), STATUS(n.status), pill(WORD[r.status])]);
+  row(["Title", old.title, n.title, pill(WORD[r.title])]);
   const box = el("div", "scroll"); box.append(t); c.append(box);
   if (r.measurements === "CHANGED") {
     c.append(el("p", "small", "Only in the copy:"), measurements(r.measurements_only_in_copy), el("p", "small", "Only in the new reading:"), measurements(r.measurements_only_now));
@@ -217,20 +221,23 @@ async function fullComparison(n, address = ADDRESS, live = true) { return compar
 
 // ---------------------------------------------------------------- records
 const show = { copy: (r) => copyCard(r), comparison: (r) => comparisonCard(r), clock: (r) => clockCard(r) };
+let asked = 0;
 async function list(make) {
+  const mine = ++asked;  // only the newest request may fill the list
   $("record-list").replaceChildren(el("p", "small", "Loading…"));
-  try { const cards = await make(); $("record-list").replaceChildren(...(cards.length ? cards : [el("p", "small", "Nothing stored yet.")])); }
-  catch (e) { $("record-list").replaceChildren(el("p", "error", `Could not read the contract: ${short(e)}`)); }
+  try { const cards = await make(); if (mine !== asked) return; $("record-list").replaceChildren(...(cards.length ? cards : [el("p", "small", "Nothing stored yet.")])); }
+  catch (e) { if (mine === asked) $("record-list").replaceChildren(el("p", "error", `Could not read the contract: ${short(e)}`)); }
 }
 const latest = () => list(async () => {
   const out = [];
   for (const kind of ["comparison", "copy", "clock"]) out.push(...(await read("recent", [kind, 0, 3])).records.map(show[kind]));
   return out;
 });
-$("btn-latest").addEventListener("click", latest);
+$("btn-latest").addEventListener("click", () => { lookedUp = false; latest(); });
 $("btn-lookup").addEventListener("click", () => {
   const t = $("lookup").value.trim().toUpperCase();
-  if (!NCT.test(t)) { $("record-list").replaceChildren(el("p", "error", "A trial number is NCT and 8 digits.")); return; }
+  if (!NCT.test(t)) { asked++; lookedUp = true; $("record-list").replaceChildren(el("p", "error", "A trial number is NCT and 8 digits.")); return; }
+  lookedUp = true;
   list(async () => {
     const out = [];
     for (const kind of ["copy", "comparison", "clock"]) {

@@ -12,6 +12,11 @@ const puppeteer = require(process.env.PUPPETEER || "puppeteer-core");
     await p.waitForFunction(() => { const n = document.querySelector("#life-note").textContent; return !document.querySelector("#form-error").hidden || /refused|did not|Nothing|not confirm|Not finished/.test(n) || (n === "Recorded." && document.querySelector("#result").textContent); }, { timeout: 180000 });
     console.log(`\n[${button}] ${await text("#life-note")} ${await text("#life-votes")} ${await text("#form-error")}\n${(await text("#result")).slice(0, 700)}`);
   };
+  // A visitor who looks up a trial while the page is still loading must keep that list.
+  await p.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await p.type("#lookup", "NCT02879578"); await p.click("#btn-lookup"); await new Promise((r) => setTimeout(r, 15000));
+  const early = await text("#record-list");
+  console.log("early look-up kept:", early.includes("NCT02879578") && !/NCT(?!02879578)\d{8}/.test(early));
   await p.goto(url, { waitUntil: "networkidle2", timeout: 60000 });
   await p.waitForFunction(() => /Comparison|not read/.test(document.querySelector("#rehearsal").textContent), { timeout: 60000 });
   console.log((await text("#rehearsal")).slice(0, 1500));
