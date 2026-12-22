@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trial Promise Lock with Gen</title>
+  <meta name="description" content="Keep a public copy of what a medical trial told the official register, and see later what changed. Built by Brilliant Nodes on GenLayer." />
+  <link rel="icon" href="./logo-96.png" />
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <header class="top"><div class="wrap bar">
+    <a class="brand" href="#"><img src="./logo-96.png" alt="" width="30" height="30" /> Trial Promise Lock with Gen</a>
+    <nav><a href="#how">How it works</a><a href="#try">Try it</a><a href="#change">A change</a><a href="#records">Records</a></nav>
+  </div></header>
+
+  <section class="hero"><div class="wrap">
+    <p class="kicker">Brilliant Nodes · GenLayer Studio · test GEN only</p>
+    <h1>Did the trial keep its <em>promise</em>?</h1>
+    <p class="lead">Before a medical trial ends, its team tells a public register what it will measure and when it expects to finish.
+      Those entries can be edited later. This tool <strong>keeps a copy that nobody can edit</strong>, and shows later what is different.</p>
+    <div class="cta"><a class="btn" href="#try">Keep a copy</a><a class="btn ghost" href="#how">How it works</a></div>
+    <div class="facts-row">
+      <div><b>A copy that stays</b><span>What the register showed, word for word, with the time it was read.</span></div>
+      <div><b>Compared by plain code</b><span>Main measurements, finish date, number of participants and status, one by one.</span></div>
+      <div><b>A person judges</b><span>When the words changed, a named person says what the change means.</span></div>
+    </div>
+  </div></section>
+
+  <main class="wrap">
+    <section id="how" class="card">
+      <h2>How it works</h2>
+      <ol class="steps-plain">
+        <li><b>Keep a copy.</b> Type a trial number from <a href="https://clinicaltrials.gov" target="_blank" rel="noopener">ClinicalTrials.gov</a>, the official United States register. Several independent computers read the register, and a majority must get exactly the same result before the copy is stored.</li>
+        <li><b>Compare later.</b> Anyone can ask for a new reading. Plain code compares it with the copy. Only spaces and the order of the measurements are ignored.</li>
+        <li><b>Judge a change.</b> If the main measurements are written differently, a model suggests SAME, DIFFERENT or UNCLEAR. The person named with the copy decides what it means. Neither can alter the copy or the comparison.</li>
+        <li><b>Check the results clock.</b> Were results first sent to the register within 12 months of the actual main finish date?</li>
+      </ol>
+      <p class="note"><b>What it does not say:</b> it does not say that the register is right, that a trial is good or safe, or that anyone broke a rule. Some trials need not report results, and some may report later by law.</p>
+      <p class="small">A copy shows the plan on the day it was made, not the first plan ever written. No patient information is used. This is research, not medical or legal advice.</p>
+    </section>
+
+    <section id="try" class="card">
+      <h2>Try it</h2>
+      <div class="acct">
+        <p class="small">Step 1. This page makes two test accounts in your browser and gets free test GEN from GenLayer Studio: one for you, and one that plays the person who judges. No wallet or money is needed.</p>
+        <button id="btn-acct" type="button">Make my test accounts</button>
+        <p class="small"><span id="addr" class="mono"></span></p>
+        <p id="acct-error" class="error" hidden></p>
+      </div>
+      <p class="small">Step 2. Choose what to do.</p>
+      <div class="cols">
+        <div>
+          <h3>Keep a copy</h3>
+          <div id="freeze-examples" class="examples"></div>
+          <label for="f-trial">Trial number</label><input id="f-trial" maxlength="11" placeholder="NCT07762443" />
+          <button id="btn-freeze" type="button" class="primary">Keep a copy</button>
+        </div>
+        <div>
+          <h3>Compare with a copy</h3>
+          <p class="small">Use the number of any stored copy.</p>
+          <label for="c-copy">Copy number</label><input id="c-copy" inputmode="numeric" maxlength="9" placeholder="1" />
+          <button id="btn-compare" type="button" class="primary">Compare now</button>
+        </div>
+        <div>
+          <h3>Results clock</h3>
+          <div id="clock-examples" class="examples"></div>
+          <label for="r-trial">Trial number</label><input id="r-trial" maxlength="11" placeholder="NCT04280705" />
+          <button id="btn-clock" type="button" class="primary">Check the clock</button>
+        </div>
+      </div>
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <div id="life" class="life" hidden>
+        <h3 id="life-what"></h3>
+        <ol id="steps" class="tl"></ol>
+        <p id="life-hash" class="small"></p>
+        <p id="life-votes" class="small"></p>
+        <p id="life-note" role="status"></p>
+      </div>
+      <div id="result"></div>
+    </section>
+
+    <section id="change" class="card">
+      <h2>What a change looks like</h2>
+      <p class="note"><b>This is a rehearsal, not a real change.</b> Real trials rarely change within a few days. So we edited a copy ourselves in a separate test contract and compared it with the real register. The old plan below is invented; the new one is what the register showed.</p>
+      <div id="rehearsal"><p class="small">Loading…</p></div>
+    </section>
+
+    <section id="records" class="card">
+      <h2>Records</h2>
+      <p class="small">See everything stored for one trial, or the latest records.</p>
+      <div class="row"><input id="lookup" aria-label="Trial number" placeholder="NCT07762443" maxlength="11" /><button id="btn-lookup" type="button">Look up</button><button id="btn-latest" type="button">Latest</button></div>
+      <div id="record-list"></div>
+    </section>
+  </main>
+
+  <footer><div class="wrap">
+    <p>Built by Brilliant Nodes on GenLayer. Runs on GenLayer Studio, a test network: test GEN only, no real money.
+      Contract <code id="contract-addr"></code> · <a id="explorer-link" href="#" target="_blank" rel="noopener">explorer</a> · <a id="repo-link" href="#" target="_blank" rel="noopener">source code</a>.
+      Trial data comes from ClinicalTrials.gov, which does not endorse this tool.</p>
+  </div></footer>
+</body>
+</html>
