@@ -31,7 +31,7 @@ def test_a_promise_from_copy_to_judgement(lock):
         lock.vm.sender = who
         refused(lambda: lock.c.judge(2, "REAL_CHANGE", "x"), "C_NOT_THE_PERSON")
     lock.vm.sender = lock.bob
-    for j, note, code in (("SAME", "x", "C_JUDGEMENT"), (True, "x", "C_JUDGEMENT"), ("REAL_CHANGE", "  ", "C_NOTE"), ("REAL_CHANGE", "\u200b\u200b", "C_NOTE"), ("REAL_CHANGE", " . ", "C_NOTE"), ("REAL_CHANGE", None, "C_NOTE"), ("REAL_CHANGE", "x" * 301, "C_NOTE")):
+    for j, note, code in (("SAME", "x", "C_JUDGEMENT"), (True, "x", "C_JUDGEMENT"), ("REAL_CHANGE", "  ", "C_NOTE"), ("REAL_CHANGE", "\u200b\u200b", "C_NOTE"), ("REAL_CHANGE", " . ", "C_NOTE"), ("REAL_CHANGE", "\u3164", "C_NOTE"), ("REAL_CHANGE", None, "C_NOTE"), ("REAL_CHANGE", "x" * 301, "C_NOTE")):
         refused(lambda: lock.c.judge(2, j, note), code)
     lock.c.judge(2, "WORDING_ONLY", "typing slip")
     lock.c.judge(2, "REAL_CHANGE", "measured twelve weeks later")

@@ -71,7 +71,7 @@ class Lock:
     def show(self, r, model='{"answer": "SAME"}', status=200):
         self.vm.clear_mocks()
         if r is not None:
-            self.vm.mock_web(r"^https://clinicaltrials\.gov/api/v2/studies/NCT\d{8}\?fields=[A-Za-z,]+&markupFormat=legacy$",
+            self.vm.mock_web(r"^https://clinicaltrials\.gov/api/v2/studies/NCT\d{8}\?fields=[A-Za-z,]+$",
                              {"status": status, "body": r if isinstance(r, str) else json.dumps(r)})
         self.vm.mock_llm(r"(?s).*", model)
 

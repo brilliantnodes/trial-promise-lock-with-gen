@@ -6,7 +6,7 @@ one day, and later records what is different.
 
 Brilliant Nodes, December 2026. GenLayer Studio, test GEN only. Research, not medical or legal advice. No patient data.
 
-Contract: `0xD51531785d21A972b0E3A28F6D21adb07CBeC4A3` · Rehearsal contract: `0x0ce0001803de06Ea9d7F40439f972F397e42bC71`
+Contract: `0x1049C174047AF321d04F5a46F12bf41b70B51b8c` · Rehearsal contract: `0xa65C570F9391e26fb4BC19fC6E8141361C4bD764`
 
 ## Why a copy is needed
 
@@ -24,11 +24,11 @@ person, all on one public record.
 
 | Call | What it stores | Who decides |
 |---|---|---|
-| `freeze(trial, person)` | A copy: main measurements, main finish date, number of participants, status. `person` is another account, which will judge changes | Code |
+| `freeze(trial, person)` | A copy: main measurements, main finish date, number of participants, status. `person` is another account, which will judge changed main measurements | Code |
 | `compare(copy_number)` | A new reading, and how it differs from the copy, item by item | Code |
 | `results_clock(trial)` | Whether results were first sent within 12 months of the actual main finish date | Code |
-| `ask_model(comparison_number)` | One suggestion when the main measurements changed: SAME, DIFFERENT or UNCLEAR. One for each pair of old and new wording; if the model gives none of the three, nothing is stored | Model |
-| `judge(comparison_number, judgement, note)` | WORDING_ONLY, REAL_CHANGE or CANNOT_TELL, with a reason | Only the named person |
+| `ask_model(comparison_number)` | One suggestion when the main measurements changed: SAME, DIFFERENT or UNCLEAR. One for each pair of old and new wording, whatever the order of the list; if the model gives none of the three, nothing is stored | Model |
+| `judge(comparison_number, judgement, note)` | WORDING_ONLY, REAL_CHANGE or CANNOT_TELL, with a reason, when the main measurements changed | Only the named person |
 
 Stored copies, comparisons and clock records are never edited or deleted. The model's suggestion and the person's
 judgement are stored apart and change none of them. The person can judge again; every judgement stays visible and the
@@ -57,7 +57,7 @@ Reads: `get_copy`, `get_comparison`, `get_clock`, `records_of(trial, kind, start
 | 12_MONTHS_NOT_OVER | That day has not passed |
 | DATE_TOO_ROUGH | The register gives only a month, and not every day of that month gives the same answer |
 | FINISH_DATE_NOT_SETTLED | The main finish date is missing, not marked as actual, or in the future |
-| DATES_DO_NOT_FIT | Results were first sent before the main finish date |
+| DATES_DO_NOT_FIT | Results are public and were first sent before the main finish date |
 | TRIAL_WITHDRAWN | The register shows the trial as withdrawn |
 
 TRIAL_WITHDRAWN and FINISH_DATE_NOT_SETTLED are checked first, in that order. 29 February counts as 28 February one
@@ -67,13 +67,14 @@ may report later. If the register shows a request or certificate to report later
 ## How it reads
 
 The contract builds one address from the typed trial number, on the register's own data service:
-`https://clinicaltrials.gov/api/v2/studies/`. It asks for the register's plain-text form and stores its words with every
-run of spaces and line breaks made one space. A few entries hold codes such as `&gt;` in the register's own data; these
+`https://clinicaltrials.gov/api/v2/studies/`. That service writes Markdown, so code takes out the
+backslashes that Markdown puts before punctuation signs. List marks stay as the service gives them, and every run of
+spaces and line breaks is made one space. A few entries hold codes such as `&gt;` in the register's own data; these
 are kept as they are. Each validator reads it itself and agrees only if its whole result equals
 the leader's. Decisions are by majority, so a result can be stored although a validator disagreed. Without a majority
 nothing is stored and the call can be sent again.
 
-Nothing is stored when the register cannot be read, does not know the number, answers with another number, holds the
+Nothing is stored when the register cannot be read, does not know the number, answers with another number, does not accept the number, holds the
 trial's details back, or gives a record in a form the contract does not know. The caller gets the reason. A page that
 cannot be read never counts as "no results".
 
@@ -85,7 +86,7 @@ cannot be read never counts as "no results".
   showed the main finish date as planned or missing, and the trial as not completed, terminated or withdrawn.
 - A change made and undone between two readings is missed.
 - Copies cannot be made once results are public, or when the register lists no main measurement. Plans with more than
-  100 main measurements or 60,000 characters are refused.
+  100 main measurements, or 60,000 characters in them, are refused.
 - Whoever makes a copy chooses the person who judges. The contract only checks that it is another account.
 - One source. If the register changes its format, readings are refused.
 

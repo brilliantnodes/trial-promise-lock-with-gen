@@ -11,7 +11,7 @@ for one trial when a call ran. A stored reading is never edited or deleted.
 - compare: reads the register again and records, item by item, how the new reading differs from one copy.
 - results_clock: records whether results were first sent within 12 months of the actual main finish date.
 - ask_model: when the main measurements are written differently, a model gives one suggestion.
-- judge: the person named when the copy was made says what the difference means. Only that person can.
+- judge: the person named when the copy was made says what changed main measurements mean. Only that person can.
 
 Code decides every item of a reading, a comparison and a clock. The model's suggestion and the person's judgement are
 stored apart and change none of them. Rules: README.md and rules().
@@ -27,7 +27,8 @@ API = "https://clinicaltrials.gov/api/v2/studies/"
 CLOCK_FIELDS = ("NCTId,BriefTitle,OverallStatus,PrimaryCompletionDateStruct,LastUpdatePostDate,ResultsFirstSubmitDate,"
                 "ResultsFirstPostDate,DispFirstSubmitDate,HasResults,UnpostedAnnotation,StudyType")
 PLAN_FIELDS = CLOCK_FIELDS + ",EnrollmentInfo,PrimaryOutcome"
-PLAIN = "&markupFormat=legacy"  # the register's plain text, without the backslashes of its Markdown form
+PUNCTUATION = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+LETTERS_AND_DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 DIGITS = "0123456789"
 DAY = 86400
 MAX_RAW = 1000000
@@ -51,6 +52,7 @@ JUDGEMENTS = ("WORDING_ONLY", "REAL_CHANGE", "CANNOT_TELL")
 # Why a reading stored nothing. The words are returned to the caller; nothing is ever guessed.
 READ_PROBLEMS = {
     "R_FETCH": "the register could not be read just now",
+    "R_REFUSED": "the register does not accept this trial number",
     "R_NOT_FOUND": "the register says it has no trial with this number",
     "R_OTHER_NUMBER": "the register answered with another trial number; use its current number",
     "R_WITHHELD": "the register holds this trial's details back",
@@ -162,12 +164,23 @@ def _dict(x, key) -> dict:
     return v
 
 
+def unescaped(s: str) -> str:
+    """The data service writes Markdown: a backslash before a punctuation sign belongs to Markdown, not to the text."""
+    out, i = [], 0
+    while i < len(s):
+        if s[i] == "\\" and i + 1 < len(s) and s[i + 1] in PUNCTUATION:
+            i += 1
+        out.append(s[i])
+        i += 1
+    return "".join(out)
+
+
 def _text(x, key) -> str:
-    """The field's words with runs of spaces and line breaks made one space; '' when the field is not there."""
+    """The field's words, runs of spaces and line breaks made one space; '' when the field is not there."""
     v = x.get(key, "")
     if type(v) is not str:
         raise Bad("R_LAYOUT")
-    return " ".join(v.split())
+    return " ".join(unescaped(v).split())
 
 
 def _date(x, key, whole: bool) -> str:
@@ -194,7 +207,7 @@ def measurements_of(ps: dict) -> list:
         if not m["name"]:
             raise Bad("R_LAYOUT")
         out.append(m)
-    if len(json.dumps(out)) > MAX_PLAN:
+    if sum(len(v) for m in out for v in m.values()) > MAX_PLAN:
         raise Bad("R_TOO_LONG")
     return out
 
@@ -284,6 +297,8 @@ def reading_of(status, text, trial: str, plan: bool = True) -> dict:
     """{'problem': ''} plus the record, or only {'problem': 'R_...'}: the exact form every validator must reproduce."""
     if status == 404 and text.strip() == "NCT number " + trial + " not found":
         return {"problem": "R_NOT_FOUND"}
+    if status == 400:
+        return {"problem": "R_REFUSED"}
     if status != 200:
         return {"problem": "R_FETCH"}
     try:
@@ -346,7 +361,7 @@ def _count(rows) -> dict:
 
 
 def _minus(a: list, b: list) -> list:
-    """The measurements of a that b does not hold word for word, counting repeats, in a's order."""
+    """The measurements of a that b does not hold, counting repeats, in a's order."""
     left = _count(json.dumps(x, sort_keys=True) for x in b)
     out = []
     for x in a:
@@ -418,7 +433,9 @@ def build_prompt(old: list, new: list) -> str:
 
 
 def pair_key(old: list, new: list) -> str:
-    return hashlib.sha256(json.dumps([old, new], sort_keys=True).encode("utf-8")).hexdigest()
+    """One key for each pair of old and new wording. The order of the measurements does not count, as in differences()."""
+    lists = [sorted(json.dumps(x, sort_keys=True) for x in rows) for rows in (old, new)]
+    return hashlib.sha256(json.dumps(lists).encode("utf-8")).hexdigest()
 
 
 def parse_answer(raw) -> str:
@@ -440,7 +457,8 @@ RULES = {
     "what": "Every record says what ClinicalTrials.gov showed for one trial when a call ran. It does not say that the "
             "register is right, that a trial is good or safe, or that anyone broke a rule.",
     "source": API + "<trial number>, the register's data service; the address is built by code",
-    "words": "The register's plain-text form, with every run of spaces and line breaks made one space.",
+    "words": "The register's own text. Its data service writes Markdown: the backslashes Markdown puts before punctuation signs are "
+             "taken out, list marks stay as the service gives them, and every run of spaces and line breaks is made one space.",
     "agreement": "Each validator reads the register itself and agrees only if its whole result equals the leader's. "
                  "Decisions are by majority. Without a majority nothing is stored and the call can be sent again.",
     "freeze": "Stores the trial's main measurements, main finish date (the register's primary completion date), number "
@@ -457,12 +475,13 @@ RULES = {
     "law": "Some trials need not report results, and some may report later. A clock answer is not a legal finding. "
            "delay_request is the date the register shows for a request or certificate to report later.",
     "model": "ask_model is possible only when main measurements changed. It stores one suggestion for each pair of old "
-             "and new wording: SAME, DIFFERENT or UNCLEAR. If the model gives none of these, nothing is stored. It changes no other record.",
-    "person": "Whoever makes a copy names one other account. Only that account can judge comparisons with that copy. "
-              "It can judge again; every judgement stays visible and the last one is the current one. A judgement "
+             "and new wording: SAME, DIFFERENT or UNCLEAR. If the model gives none of these, nothing is stored. "
+             "The order of the measurements does not count. It changes no other record.",
+    "person": "Whoever makes a copy names one other account. Only that account can judge comparisons with that "
+              "copy, and only when main measurements changed. It can judge again; every judgement stays visible and the last one is the current one. A judgement "
               "changes no other record.",
     "limits": "Sees the register only when a call runs. A change made and undone between two readings is missed. "
-              f"Plans with more than {MAX_MEASUREMENTS} main measurements or {MAX_PLAN} characters are refused.",
+              f"Plans with more than {MAX_MEASUREMENTS} main measurements or {MAX_PLAN} characters in them are refused.",
 }
 
 
@@ -478,7 +497,7 @@ def open_plan(r: dict) -> bool:
 
 def read_register(trial: str, plan: bool) -> dict:
     try:
-        resp = gl.nondet.web.get(API + trial + "?fields=" + (PLAN_FIELDS if plan else CLOCK_FIELDS) + PLAIN)
+        resp = gl.nondet.web.get(API + trial + "?fields=" + (PLAN_FIELDS if plan else CLOCK_FIELDS))
         status = int(getattr(resp, "status", getattr(resp, "status_code", 0)))
         body = resp.body
         text = body.decode("utf-8") if isinstance(body, (bytes, bytearray)) else str(body or "")
@@ -559,7 +578,7 @@ class TrialPromiseLock(gl.Contract):
     def freeze(self, trial: str, person: str) -> dict:
         t = self._trial(trial)
         if not is_address(person) or int(person, 16) == 0:
-            raise gl.vm.UserError("C_PERSON: name the account that will judge changes, written 0x and 40 characters")
+            raise gl.vm.UserError("C_PERSON: name the account that will judge changed measurements, written 0x and 40 characters")
         if person.lower() == self._me():
             raise gl.vm.UserError("C_PERSON: the person who judges must be another account than yours")
         now = self._now()
@@ -593,7 +612,7 @@ class TrialPromiseLock(gl.Contract):
     def ask_model(self, comparison_number: int) -> dict:
         c = self._get(self.comparisons, comparison_number, "comparison")
         if c["measurements"] != "CHANGED":
-            raise gl.vm.UserError("C_NOTHING_TO_ASK: the main measurements are the same, word for word")
+            raise gl.vm.UserError("C_NOTHING_TO_ASK: the main measurements are the same")
         old, new = self._get(self.copies, c["copy"], "copy")["measurements"], c["now"]["measurements"]
         key = pair_key(old, new)
         if key in self.suggestions:
@@ -618,12 +637,12 @@ class TrialPromiseLock(gl.Contract):
         if self._me() != c["person"]:
             raise gl.vm.UserError("C_NOT_THE_PERSON: only the account named with the copy may judge it")
         if c["measurements"] != "CHANGED":
-            raise gl.vm.UserError("C_NOTHING_TO_JUDGE: the main measurements are the same, word for word")
+            raise gl.vm.UserError("C_NOTHING_TO_JUDGE: the main measurements are the same")
         if type(judgement) is not str or judgement not in JUDGEMENTS:
             raise gl.vm.UserError("C_JUDGEMENT: write WORDING_ONLY, REAL_CHANGE or CANNOT_TELL")
         n = " ".join(note.split()) if type(note) is str else ""
-        if not any(ch.isalnum() for ch in n) or len(n) > MAX_NOTE:
-            raise gl.vm.UserError(f"C_NOTE: a reason with letters or digits, at most {MAX_NOTE} characters, is required")
+        if not any(ch in LETTERS_AND_DIGITS for ch in n) or len(n) > MAX_NOTE:
+            raise gl.vm.UserError(f"C_NOTE: write a reason of at most {MAX_NOTE} characters, with at least one letter A to Z or digit")
         c["judgements"].append({"judgement": judgement, "note": n, "at": iso_seconds(self._now())})
         self.judgements[str(comparison_number)] = json.dumps(c["judgements"])
         return {"comparison": comparison_number, "judgement": judgement, "judgements": len(c["judgements"])}

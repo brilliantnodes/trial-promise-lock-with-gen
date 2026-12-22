@@ -59,3 +59,6 @@ footer { padding:30px 0 50px; color:var(--muted); font-size:14px; }
 .scroll { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-size:15px; } th, td { text-align:left; padding:7px 10px 7px 0; border-bottom:1px solid var(--line); vertical-align:top; }
 button.act { margin:8px 8px 0 0; }
 @media (max-width: 720px) { .cols { grid-template-columns:1fr; } .facts { grid-template-columns:1fr; } .facts dd { margin-bottom:8px; } }
+
+.check, .check * { overflow-wrap: anywhere; }
+.check table, .check table * { overflow-wrap: normal; }

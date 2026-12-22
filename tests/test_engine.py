@@ -121,13 +121,14 @@ def test_a_record_out_of_form_stores_nothing(change):
 def test_pages_that_are_not_a_record():
     for status, text, want in ((404, f"NCT number {T} not found", "R_NOT_FOUND"), (404, "Not found", "R_FETCH"), (404, "NCT number NCT00000001 not found", "R_FETCH"),
                                (200, "", "R_LAYOUT"), (200, "Checking your browser before accessing clinicaltrials.gov ...", "R_LAYOUT"), (200, "[]", "R_LAYOUT"),
-                               (200, "{}", "R_LAYOUT"), (503, json.dumps(rec()), "R_FETCH"), (0, "", "R_FETCH"), (200, " " * 1000001, "R_TOO_LONG")):
+                               (200, "{}", "R_LAYOUT"), (503, json.dumps(rec()), "R_FETCH"), (400, "Parameter `nctId` has incorrect format", "R_REFUSED"), (0, "", "R_FETCH"), (200, " " * 1000001, "R_TOO_LONG")):
         assert E.reading_of(status, text, T) == {"problem": want}
     assert read(rec(number="NCT00585533")) == {"problem": "R_OTHER_NUMBER NCT00585533"}
     assert read(rec(kind="EXPANDED_ACCESS", status="AVAILABLE")) == {"problem": "R_NOT_A_TRIAL"}
     assert read(rec(status="WITHHELD")) == {"problem": "R_WITHHELD"}
     assert read(rec(outcomes=[("x" * 700, "", "")] * 100)) == {"problem": "R_TOO_LONG"}
     assert read(rec(outcomes=[("x", "", "")] * 101)) == {"problem": "R_TOO_LONG"}
+    assert read(rec(outcomes=[("µ" * 599, "", "")] * 100 + []))["problem"] == ""  # characters are counted, not bytes
     for p in E.READ_PROBLEMS:
         assert E.problem_words(p).startswith(p + ": ")
 
@@ -199,8 +200,6 @@ def test_every_saved_real_record():
             if r["problem"]:
                 problems[n] = r["problem"].split()[0]
                 continue
-            if name == "real-plain-records":
-                assert "\\" not in json.dumps(r["measurements"], ensure_ascii=False).replace('\\"', ""), n  # attack 1, F2
             got = E.clock_of(r, dn(date(2026, 12, 22)))
             assert got == other_clock(s, date(2026, 12, 22)), n
             short = {k: v for k, v in r.items() if k not in ("participants", "participants_type", "measurements")}
@@ -222,3 +221,23 @@ def test_open_plan():
     for finish, status, want in ((("2027-01", "ESTIMATED"), "RECRUITING", True), (None, "RECRUITING", True), (("2011-05", ""), "SUSPENDED", False),
                                  (("2026-01", "ACTUAL"), "RECRUITING", False), (("2027-01", "ESTIMATED"), "TERMINATED", False), (("2027-01", "ESTIMATED"), "UNKNOWN", True)):
         assert E.open_plan(read(rec(finish=finish, status=status))) is want
+
+
+def test_the_words_equal_the_registers_plain_text():
+    """Attack 2, G1: the plain-text form breaks long web addresses, the Markdown form does not. Both hold the same letters."""
+    tight = lambda t: "".join(t.replace("*", "-").split())  # noqa: E731  (the plain form writes "-" for a list, Markdown "*")
+    texts = 0
+    for n, d in fixture_file("same-texts-in-both-forms-2026-12-22.json.gz").items():
+        for plain, markdown in zip(d["plain"], d["markdown"], strict=True):
+            assert tight(plain) == tight(E.unescaped(markdown)), n
+            texts += 1
+    assert texts > 3000
+    d = fixture_file("same-texts-in-both-forms-2026-12-22.json.gz")["NCT07146477"]["markdown"]
+    assert any("mapping-food-outlet-census/" in E._text({"d": t}, "d") for t in d)
+    assert E.unescaped(r"a \< b \\text \x c\ d" + "\\") == r"a < b \text \x c\ d" + "\\"
+
+
+def test_one_suggestion_whatever_the_order():
+    a, b, c = ({"name": x, "time": "", "details": ""} for x in "abc")
+    assert E.pair_key([a, b], [c]) == E.pair_key([b, a], [c]) != E.pair_key([c], [a, b])
+    assert E.pair_key([a, a], [c]) != E.pair_key([a], [c])

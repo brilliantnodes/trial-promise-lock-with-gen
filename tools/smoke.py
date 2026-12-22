@@ -42,6 +42,7 @@ def main():
         (real, "owner", "freeze", ["NCT07762443", P], {"open_plan": True, "participants": 24}),
         (real, "owner", "compare", [1], {"measurements": "SAME", "finish_date": "SAME", "participants": "SAME", "status": "SAME"}),
         (real, "owner", "freeze", ["NCT04280705", P], "C_RESULTS_PUBLIC"),
+        (real, "owner", "freeze", ["NCT07146477", P], {"open_plan": True}),  # a long web address that must stay whole
         (real, "owner", "results_clock", ["NCT04280705"], {"clock_answer": "SENT_WITHIN_12_MONTHS"}),
         (real, "owner", "results_clock", ["NCT02879578"], {"clock_answer": "SENT_LATER"}),
         (real, "owner", "results_clock", ["NCT06282614"], {"clock_answer": "SENT_NOT_PUBLIC"}),

@@ -152,7 +152,7 @@ const CLOCK = {
   SENT_WITHIN_12_MONTHS: ["yes", "Sent within 12 months"], SENT_LATER: ["no", "Sent later than 12 months"],
   SENT_NOT_PUBLIC: ["unclear", "Sent, not public"], NO_RESULTS_SHOWN: ["no", "12 months over, no results shown"],
   "12_MONTHS_NOT_OVER": ["grey", "12 months not over"], DATE_TOO_ROUGH: ["unclear", "The register's date is too rough to say"],
-  FINISH_DATE_NOT_SETTLED: ["grey", "No actual finish date yet"], DATES_DO_NOT_FIT: ["unclear", "The register's dates do not fit together"], TRIAL_WITHDRAWN: ["grey", "The trial was withdrawn"],
+  FINISH_DATE_NOT_SETTLED: ["grey", "Finish date missing, not marked as actual, or in the future"], DATES_DO_NOT_FIT: ["unclear", "The register's dates do not fit together"], TRIAL_WITHDRAWN: ["grey", "The trial was withdrawn"],
 };
 // The value's own answer, and a second mark when only "planned" or "actual" changed or changed as well.
 const both = (value, type) => { const s = el("span"); s.append(pill(WORD[value])); if (type === "CHANGED") s.append(" ", pill(["no", "PLANNED OR ACTUAL: CHANGED"])); return s; };
@@ -170,25 +170,35 @@ function measurements(list) {
   return ul;
 }
 function facts(rows) { const dl = el("dl", "facts"); for (const [k, v] of rows) { dl.append(el("dt", null, k)); const dd = el("dd"); dd.append(v); dl.append(dd); } return dl; }
+// Results that were sent to the register but are not public, for any kind of record.
+const EVENT = { RELEASE: "sent", UNRELEASE: "taken back", RESET: "returned by the register" };
+function sentNote(r) {
+  const out = [];
+  if (r.sent_not_public.length) out.push(el("p", "small", `Results sent but not public: ${r.sent_not_public.map((e) => { const [k, ...d] = e.split(" "); return `${EVENT[k]} ${d.join(" ")}`; }).join(", ")}.`));
+  if (r.delay_request) out.push(el("p", "small", `The register shows a request or certificate to report later, dated ${r.delay_request}.`));
+  return out;
+}
+const invented = (r) => (r.rehearsal ? [el("p", "small", "Rehearsal: we edited this copy ourselves. It is not what the register showed.")] : []);
 function copyCard(r) {
   const c = base(`Copy ${r.copy}`, r, r.title);
+  c.append(...invented(r));
   c.append(facts([["Main finish date", dated(r.finish_date, r.finish_type)], ["Participants", people(r.participants, r.participants_type)], ["Status", STATUS(r.status)],
-    ["Plan still open?", r.open_plan ? "Yes, when this copy was made" : "No: the main finish date was not marked as planned, or the trial had ended"], ["Register entry last updated", r.register_updated]]));
+    ["Plan still open?", r.open_plan ? "Yes, when this copy was made" : "No: the main finish date was not marked as planned, or the trial had ended"], ["Register entry last updated", r.register_updated], ["Person who judges", r.person]]));
+  c.append(...sentNote(r));
   c.append(el("p", "small", "Main measurements:"), measurements(r.measurements));
   const b = el("button", "act", "Compare with the register now"); b.type = "button"; b.addEventListener("click", () => compareWith(r.copy)); c.append(b);
   return c;
 }
 function clockCard(r) {
   const c = base(`Results clock ${r.clock}`, r, r.title); c.append(pill(CLOCK[r.clock_answer] || ["grey", r.clock_answer]));
-  c.append(facts([["Main finish date", dated(r.finish_date, r.finish_type)], ["Results first sent", r.results_first_sent || "not shown"], ["Results public", r.results_public ? `yes, since ${r.results_first_public}` : "no"]]));
-  if (r.sent_not_public.length) c.append(el("p", "small", `Sent but not public: ${r.sent_not_public.map((e) => e.replace("UNRELEASE", "taken back").replace("RELEASE", "sent").replace("RESET", "returned by the register")).join(", ")}.`));
-  if (r.delay_request) c.append(el("p", "small", `The register shows a request or certificate to report later, dated ${r.delay_request}.`));
+  c.append(facts([["Main finish date", dated(r.finish_date, r.finish_type)], ["Results first sent", r.results_first_sent || (r.sent_not_public.length ? "see below" : "not shown")], ["Results public", r.results_public ? `yes, since ${r.results_first_public}` : "no"]]));
+  c.append(...sentNote(r));
   c.append(el("p", "small", "This is not a legal finding. Some trials need not report, and some may report later."));
   return c;
 }
 function comparisonCard(r, live = true) {
   const old = r.copy_record, n = r.now, c = base(`Comparison ${r.comparison}`, r, n.title);
-  c.append(el("p", "small", `Compared with copy ${r.copy}, made ${when(old.at)}.`));
+  c.append(el("p", "small", `Compared with copy ${r.copy}, made ${when(old.at)}.`), ...invented(old));
   const t = el("table"), row = (cells, tag = "td") => { const tr = el("tr"); for (const x of cells) { const d = el(tag); d.append(x); tr.append(d); } t.append(tr); };
   row(["", "Copy", "Now", ""], "th");
   row(["Main measurements", `${old.measurements.length} listed`, `${n.measurements.length} listed`, pill(WORD[r.measurements])]);
@@ -200,8 +210,9 @@ function comparisonCard(r, live = true) {
   if (r.measurements === "CHANGED") {
     c.append(el("p", "small", "Only in the copy:"), measurements(r.measurements_only_in_copy), el("p", "small", "Only in the new reading:"), measurements(r.measurements_only_now));
     c.append(el("p", null, r.suggestion === "NOT_ASKED" ? "The model has not been asked yet." : `The model's suggestion: ${r.suggestion}. This is only a suggestion.`));
-    const j = r.judgements[r.judgements.length - 1];
-    c.append(el("p", "review", j ? `The named person judged: ${STATUS(j.judgement)}. Reason: ${j.note}` : "The named person has not judged this yet."));
+    c.append(el("p", "small", `Person who judges: ${r.person}`));
+    if (!r.judgements.length) c.append(el("p", "review", "The named person has not judged this yet."));
+    r.judgements.forEach((j, i) => c.append(el("p", "review", `${i === r.judgements.length - 1 ? "The named person judged" : "Earlier judgement"} (${when(j.at)}): ${STATUS(j.judgement)}. Reason: ${j.note}`)));
     if (live) {
       const again = async () => fullComparison(r.comparison);
       if (r.suggestion === "NOT_ASKED") { const b = el("button", "act", "Ask the model"); b.type = "button"; b.addEventListener("click", () => send(asYou, "Asking the model", "ask_model", [r.comparison], again)); c.append(b); }
@@ -214,7 +225,7 @@ function comparisonCard(r, live = true) {
       }
     }
   }
-  c.append(el("p", "small", "Results clock at this reading: "), pill(CLOCK[r.clock] || ["grey", r.clock]));
+  c.append(...sentNote(n), el("p", "small", "Results clock at this reading: "), pill(CLOCK[r.clock] || ["grey", r.clock]));
   return c;
 }
 async function fullComparison(n, address = ADDRESS, live = true) { return comparisonCard(await read("get_comparison", [n], address), live); }
