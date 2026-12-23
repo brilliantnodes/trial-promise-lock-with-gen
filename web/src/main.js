@@ -163,7 +163,7 @@ function base(name, r, title) {
   const p = el("p"); p.append(link(C.REGISTER + r.trial, r.trial), ` · ${title}`); c.append(p);
   return c;
 }
-// A rehearsal copy holds texts we made up, so the sentence about the register's own texts must not cover them.
+// A rehearsal copy holds texts we edited, so the sentence about the register's own texts must not cover them.
 const SIGNS = " In the details, a backslash can stand before a sign such as < or [.";
 const AS_SENT = "Shown exactly as the register's data service sent it." + SIGNS;
 function measurements(list) {
@@ -210,7 +210,7 @@ function comparisonCard(r, live = true) {
   row(["Status", STATUS(old.status), STATUS(n.status), pill(WORD[r.status])]);
   row(["Title", old.title, n.title, pill(WORD[r.title])]);
   const box = el("div", "scroll"); box.append(t); c.append(box);
-  if (r.measurements !== "SAME") c.append(el("p", "small", "Only in the copy, compared character for character:"), measurements(r.measurements_only_in_copy), el("p", "small", "Only in the new reading:"), measurements(r.measurements_only_now), el("p", "small", old.rehearsal ? "The new reading is shown exactly as the register's data service sent it. The copy holds texts we made up." + SIGNS : AS_SENT));
+  if (r.measurements !== "SAME") c.append(el("p", "small", "Only in the copy, compared character for character:"), measurements(r.measurements_only_in_copy), el("p", "small", "Only in the new reading:"), measurements(r.measurements_only_now), el("p", "small", old.rehearsal ? "The new reading is shown exactly as the register's data service sent it. The copy holds texts we edited." + SIGNS : AS_SENT));
   if (r.measurements === "CHANGED") {
     c.append(el("p", null, r.suggestion === "NOT_ASKED" ? "The model has not been asked yet." : `The model's suggestion: ${r.suggestion}. This is only a suggestion.`));
     c.append(el("p", "small", `Person who judges: ${r.person}`));

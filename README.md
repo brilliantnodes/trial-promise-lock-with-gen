@@ -107,10 +107,11 @@ asking the model and judging are the same code, and they read the real register.
 ## Files
 
 - [contracts/trial_promise_lock.py](contracts/trial_promise_lock.py): the contract.
-- [tests/](tests/): offline tests, including records of 1,543 different trials saved from the register on 22 December 2026
+- [tests/](tests/): offline tests, including 1,543 different register entries saved on 22 December 2026
   in [fixtures/](fixtures/). Run `pip install genlayer-test==0.29.2 pytest`, then `pytest`.
 - [web/](web/): the page.
 - [tools/](tools/): Studio scripts (genlayer-py 0.19.2, in its own environment) and the page test.
+- [ATTACKS.md](ATTACKS.md): four independent attacks on the live contracts, with every fault they found.
 - [runs/](runs/): recorded live runs.
 
 Trial data comes from ClinicalTrials.gov, which does not endorse this tool.
