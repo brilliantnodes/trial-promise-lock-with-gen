@@ -64,7 +64,8 @@ Reads: `get_copy`, `get_comparison`, `get_clock`, `records_of(trial, kind, start
 | DATES_DO_NOT_FIT | Results are public and were first sent before the main finish date |
 | TRIAL_WITHDRAWN | The register shows the trial as withdrawn |
 
-TRIAL_WITHDRAWN and FINISH_DATE_NOT_SETTLED are checked first, in that order. 29 February counts as 28 February one
+TRIAL_WITHDRAWN and FINISH_DATE_NOT_SETTLED are checked first, in that order. After those two,
+SENT_NOT_PUBLIC comes before NO_RESULTS_SHOWN and 12_MONTHS_NOT_OVER. 29 February counts as 28 February one
 year later. All dates are UTC. A clock reading does not look at the plan. **A clock answer is not a legal finding.** Some trials need not report results, and some
 may report later. If the register shows a request or certificate to report later, its date is stored as `delay_request`.
 
@@ -106,8 +107,8 @@ asking the model and judging are the same code, and they read the real register.
 ## Files
 
 - [contracts/trial_promise_lock.py](contracts/trial_promise_lock.py): the contract.
-- [tests/](tests/): offline tests, including 1,544 different trial records saved from the register on 22 December 2026 in
-  [fixtures/](fixtures/). Run `pip install genlayer-test==0.29.2 pytest`, then `pytest`.
+- [tests/](tests/): offline tests, including records of 1,543 different trials saved from the register on 22 December 2026
+  in [fixtures/](fixtures/). Run `pip install genlayer-test==0.29.2 pytest`, then `pytest`.
 - [web/](web/): the page.
 - [tools/](tools/): Studio scripts (genlayer-py 0.19.2, in its own environment) and the page test.
 - [runs/](runs/): recorded live runs.
